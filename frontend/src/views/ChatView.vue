@@ -747,10 +747,40 @@ function getSelectedSourceTitle() {
 
     <main class="main-panel">
       <header class="topbar">
-        <div>
-          <div class="page-title">AI 知识问答</div>
-          <div class="page-subtitle">
-            基于你的知识库进行智能检索与回答
+        <div class="topbar-left">
+          <!-- 会话侧边栏收起时，在页面左上角提供展开入口 -->
+          <button
+            v-if="!chatSidebarVisible"
+            class="expand-sidebar-button"
+            type="button"
+            title="展开最近对话"
+            aria-label="展开最近对话"
+            @click="chatSidebarVisible = true"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path
+                d="M8 5l5 5-5 5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M4.5 4.5v11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+
+          <div>
+            <div class="page-title">AI 知识问答</div>
+            <div class="page-subtitle">
+              基于你的知识库进行智能检索与回答
+            </div>
           </div>
         </div>
 
@@ -1145,6 +1175,43 @@ function getSelectedSourceTitle() {
   padding: 0 36px;
   background: white;
   border-bottom: 1px solid #e5e7eb;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/*
+ * 展开「最近对话」侧边栏：位于问答界面左上角（标题左侧），
+ * 图标与 ConversationSidebar 的收起按钮互为镜像。
+ */
+.expand-sidebar-button {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.expand-sidebar-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.expand-sidebar-button:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4f46e5;
 }
 
 .page-title {

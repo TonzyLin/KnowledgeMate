@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { chatSidebarVisible } from '../stores/uiState'
 import { logout } from '../api/auth'
 
 defineProps<{
@@ -54,18 +53,6 @@ function isActive(path: string): boolean {
   return route.path.startsWith(path)
 }
 
-/**
- * 仅在智能问答页、且「最近对话」侧边栏已收起时，
- * 在主侧边栏中部显示展开按钮。
- */
-const showExpandChatSidebar = computed(
-  () => route.name === 'chat' && !chatSidebarVisible.value,
-)
-
-function expandChatSidebar() {
-  chatSidebarVisible.value = true
-}
-
 function handleNavigate(path: string) {
   if (route.path !== path) {
     router.push(path)
@@ -88,34 +75,6 @@ async function handleLogout() {
     <div class="brand">
       <div class="brand-icon">K</div>
       <span class="brand-text">KnowledgeMate</span>
-
-      <!-- 与「最近对话」侧边栏的收起按钮同形态：放在品牌行右侧 -->
-      <button
-        v-if="showExpandChatSidebar"
-        class="expand-chat-button"
-        type="button"
-        title="展开最近对话"
-        aria-label="展开最近对话"
-        @click="expandChatSidebar"
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path
-            d="M8 5l5 5-5 5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M4.5 4.5v11"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-          />
-        </svg>
-      </button>
     </div>
 
     <nav class="nav-section">
@@ -172,9 +131,9 @@ async function handleLogout() {
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 6px;
-  font-size: 15px;
+  gap: 11px;
+  padding: 0 8px;
+  font-size: 16px;
   font-weight: 700;
   margin-bottom: 36px;
 }
@@ -188,15 +147,6 @@ async function handleLogout() {
   background: #6366f1;
   color: white;
   font-size: 19px;
-}
-
-/* 占满剩余宽度，把右侧的展开按钮推到行尾 */
-.brand-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .nav-section {
@@ -312,35 +262,6 @@ async function handleLogout() {
 }
 
 .logout-button:hover {
-  color: #fff;
-}
-
-/*
- * 展开「最近对话」侧边栏：品牌行右侧的普通图标按钮，
- * 与 ConversationSidebar 的收起按钮保持一致的形态与位置。
- */
-.expand-chat-button {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #94a3b8;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.expand-chat-button svg {
-  width: 15px;
-  height: 15px;
-}
-
-.expand-chat-button:hover {
-  background: #1f2937;
   color: #fff;
 }
 
