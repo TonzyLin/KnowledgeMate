@@ -251,11 +251,14 @@ function handleKeydown(event: KeyboardEvent) {
 <template>
   <div class="agent-page">
     <header class="agent-header">
-      <div>
-        <h1>智能助手</h1>
-        <p>
-          多步骤调用知识库工具完成检索与回答，执行过程可追踪、可中止
-        </p>
+      <div class="topbar-left">
+        <span class="header-icon">🤖</span>
+        <div>
+          <h1>智能助手</h1>
+          <p>
+            多步骤调用知识库工具完成检索与回答，执行过程可追踪、可中止
+          </p>
+        </div>
       </div>
 
       <div class="header-meta">
@@ -443,42 +446,72 @@ function handleKeydown(event: KeyboardEvent) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #f8fafc;
+  background:
+    radial-gradient(
+      900px 420px at 85% -10%,
+      rgba(99, 102, 241, 0.07),
+      transparent 60%
+    ),
+    #f6f8fc;
 }
 
 .agent-header {
   flex-shrink: 0;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 24px 32px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 0 32px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
 }
 
 .agent-header h1 {
-  margin: 0 0 6px;
-  font-size: 20px;
-  color: #0f172a;
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--color-text-strong);
+  font-weight: 700;
+  letter-spacing: -0.3px;
 }
 
 .agent-header p {
   margin: 0;
-  color: #64748b;
-  font-size: 13px;
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
 }
 
 .header-meta {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 
 .meta-item strong {
-  color: #4338ca;
+  color: var(--color-primary-700);
 }
 
 .agent-body {
@@ -493,9 +526,10 @@ function handleKeydown(event: KeyboardEvent) {
 
 .tool-panel {
   padding: 16px 18px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
 }
 
 .tool-panel-title {
@@ -558,9 +592,10 @@ function handleKeydown(event: KeyboardEvent) {
   flex: 1;
   min-height: 240px;
   padding: 18px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
 }
 
 .placeholder {
@@ -594,19 +629,24 @@ function handleKeydown(event: KeyboardEvent) {
 
 .example-item {
   padding: 10px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  background: #f8fafc;
-  color: #334155;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-slate-700);
   font-size: 13px;
   text-align: left;
-  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .example-item:hover {
-  border-color: #c7d2fe;
-  background: #eef2ff;
-  color: #4338ca;
+  border-color: var(--color-primary-200);
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  transform: translateX(3px);
 }
 
 .status-line {
@@ -664,16 +704,22 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 .step-card {
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid #6366f1;
-  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary-500);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
-  background: #fbfdff;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--transition-fast);
+}
+
+.step-card:hover {
+  box-shadow: var(--shadow-sm);
 }
 
 .step-card.error {
-  border-left-color: #dc2626;
-  background: #fff7f7;
+  border-left-color: var(--color-danger-600);
+  background: var(--color-danger-50);
 }
 
 .step-head {
@@ -732,23 +778,23 @@ function handleKeydown(event: KeyboardEvent) {
 
 .error-box {
   padding: 12px 14px;
-  border: 1px solid #fecaca;
-  border-radius: 9px;
-  background: #fef2f2;
-  color: #b91c1c;
+  border: 1px solid var(--color-danger-100);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-50);
+  color: var(--color-danger-700);
   font-size: 13px;
 }
 
 .answer-box {
   margin-top: 8px;
   padding: 16px;
-  border: 1px solid #e0e7ff;
-  border-radius: 10px;
-  background: #f8faff;
+  border: 1px solid var(--color-primary-100);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-50);
 }
 
 .answer-label {
-  color: #4338ca;
+  color: var(--color-primary-700);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -756,7 +802,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 .answer-content {
-  color: #1e293b;
+  color: var(--color-slate-800);
   font-size: 14px;
   line-height: 1.9;
   white-space: pre-wrap;
@@ -782,26 +828,31 @@ function handleKeydown(event: KeyboardEvent) {
 .composer {
   flex-shrink: 0;
   padding: 14px 32px 20px;
-  background: #fff;
-  border-top: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.94);
+  border-top: 1px solid var(--color-border);
 }
 
 .composer-input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-800);
   font-size: 14px;
   line-height: 1.6;
   resize: none;
   box-sizing: border-box;
   font-family: inherit;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .composer-input:focus {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
 }
 
 .composer-actions {
@@ -820,25 +871,49 @@ function handleKeydown(event: KeyboardEvent) {
 .stop-button {
   padding: 9px 16px;
   border: 1px solid #fca5a5;
-  border-radius: 8px;
-  background: #fff;
-  color: #b91c1c;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-danger-700);
   font-size: 13px;
-  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.stop-button:hover {
+  background: var(--color-danger-50);
+  border-color: var(--color-danger-600);
 }
 
 .send-button {
-  padding: 9px 20px;
+  padding: 9px 22px;
   border: 0;
-  border-radius: 8px;
-  background: #4f46e5;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
   color: #fff;
   font-size: 13px;
-  cursor: pointer;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.send-button:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-primary);
+}
+
+.send-button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .send-button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
+  box-shadow: none;
   cursor: not-allowed;
 }
 

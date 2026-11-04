@@ -90,13 +90,17 @@ function clearResults() {
 <template>
   <div class="retrieval-page">
     <header class="page-header">
-      <div>
-        <h1>检索实验室</h1>
-        <p>调试 KnowledgeMate 的混合检索与 Reranker 排序效果</p>
+      <div class="topbar-left">
+        <span class="header-icon">🔍</span>
+        <div>
+          <h1>检索实验室</h1>
+          <p>调试 KnowledgeMate 的混合检索与 Reranker 排序效果</p>
+        </div>
       </div>
       <span class="status">RAG DEBUG</span>
     </header>
 
+    <div class="scroll-wrap">
     <section class="search-panel">
       <h2>检索配置</h2>
 
@@ -272,6 +276,7 @@ function clearResults() {
         </article>
       </section>
     </template>
+    </div>
   </div>
 </template>
 
@@ -279,36 +284,82 @@ function clearResults() {
 .retrieval-page {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding: 32px;
-  background: #f5f7fb;
-  color: #1f2937;
+  display: flex;
+  flex-direction: column;
+  background: #f6f8fc;
+  color: var(--color-slate-800);
   box-sizing: border-box;
 }
 
+/* 统一固定横栏 */
 .page-header {
+  flex-shrink: 0;
+  min-height: 72px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 28px;
+  gap: 20px;
+  padding: 0 32px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
 }
 
 .page-header h1 {
-  margin: 0 0 8px;
-  font-size: 28px;
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong);
 }
 
 .page-header p,
 .results-header p {
   margin: 0;
-  color: #6b7280;
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
+}
+
+/* 横栏下方滚动内容区 */
+.scroll-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 32px 32px;
+  background:
+    radial-gradient(
+      900px 420px at 85% -10%,
+      rgba(99, 102, 241, 0.06),
+      transparent 60%
+    ),
+    #f6f8fc;
 }
 
 .status {
   padding: 8px 14px;
-  border-radius: 20px;
-  background: #e0e7ff;
-  color: #4338ca;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
   font-size: 12px;
   font-weight: 700;
 }
@@ -316,9 +367,10 @@ function clearResults() {
 .search-panel,
 .results-panel {
   padding: 24px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   margin-bottom: 24px;
 }
 
@@ -341,15 +393,26 @@ textarea,
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-800);
   font-size: 14px;
   outline: none;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+textarea:hover,
+.parameter input:hover {
+  border-color: var(--color-slate-400);
 }
 
 textarea:focus,
 .parameter input:focus {
-  border-color: #6366f1;
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
 }
 
 textarea {
@@ -383,13 +446,31 @@ button:disabled {
 }
 
 .primary-button {
-  background: #4f46e5;
-  color: white;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.primary-button:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-primary);
 }
 
 .secondary-button {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-slate-600);
+  font-weight: 600;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: var(--color-slate-100);
 }
 
 .shortcut {
@@ -399,7 +480,7 @@ button:disabled {
 }
 
 .error-message {
-  color: #dc2626;
+  color: var(--color-danger-600);
   margin-bottom: 0;
 }
 
@@ -413,14 +494,23 @@ button:disabled {
 .stat-card {
   min-width: 0;
   padding: 20px;
-  border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  background: white;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .stat-card span {
   display: block;
-  color: #6b7280;
+  color: var(--color-text-muted);
   font-size: 13px;
   margin-bottom: 12px;
 }
@@ -428,6 +518,7 @@ button:disabled {
 .stat-card strong {
   display: block;
   font-size: 27px;
+  color: var(--color-text-strong);
 }
 
 .stat-card .query-stat {
@@ -473,7 +564,7 @@ button:disabled {
 }
 
 .rank-number {
-  color: #4338ca;
+  color: var(--color-primary-700);
   font-size: 20px;
   font-weight: 700;
 }
@@ -481,12 +572,19 @@ button:disabled {
 .rank-change {
   color: #059669;
   font-size: 13px;
+  font-weight: 600;
 }
 
 .expand-button {
   margin-left: auto;
-  background: #eef2ff;
-  color: #4338ca;
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+  font-weight: 600;
+  transition: background var(--transition-fast);
+}
+
+.expand-button:hover {
+  background: var(--color-primary-100);
 }
 
 .scores {

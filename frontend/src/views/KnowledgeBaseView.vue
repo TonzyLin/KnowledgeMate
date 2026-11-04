@@ -794,10 +794,13 @@ function getStatusLabel(status?: string | null) {
   <div class="knowledge-layout">
     <main class="main-panel">
       <header class="topbar">
-        <div>
-          <div class="page-title">知识库管理</div>
-          <div class="page-subtitle">
-            上传、查看和管理你的知识库文档
+        <div class="topbar-left">
+          <span class="header-icon">📚</span>
+          <div>
+            <div class="page-title">知识库管理</div>
+            <div class="page-subtitle">
+              上传、查看和管理你的知识库文档
+            </div>
           </div>
         </div>
 
@@ -1572,8 +1575,14 @@ function getStatusLabel(status?: string | null) {
   width: 100%;
   height: 100%;
   min-height: 100%;
-  background: #f8fafc;
-  color: #1e293b;
+  background:
+    radial-gradient(
+      1000px 480px at 85% -10%,
+      rgba(99, 102, 241, 0.07),
+      transparent 60%
+    ),
+    #f6f8fc;
+  color: var(--color-slate-800);
 }
 
 .sidebar {
@@ -1680,24 +1689,48 @@ function getStatusLabel(status?: string | null) {
 }
 
 .topbar {
-  height: 76px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 36px;
-  border-bottom: 1px solid #e5e7eb;
-  background: white;
+  gap: 20px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
 }
 
 .page-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong);
 }
 
 .page-subtitle {
-  margin-top: 5px;
-  color: #94a3b8;
-  font-size: 12px;
+  margin-top: 4px;
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
 }
 
 .content {
@@ -1721,17 +1754,26 @@ function getStatusLabel(status?: string | null) {
 .upload-card,
 .document-card,
 .task-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
 }
 
 .stat-card {
   padding: 20px;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .stat-label {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 
@@ -1739,6 +1781,7 @@ function getStatusLabel(status?: string | null) {
   margin-top: 10px;
   font-size: 28px;
   font-weight: 700;
+  color: var(--color-text-strong);
 }
 
 .stat-sub {
@@ -1795,24 +1838,39 @@ h2 {
 .choose-button,
 .refresh-button {
   padding: 9px 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: white;
-  color: #475569;
-  cursor: pointer;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-600);
+  font-weight: 600;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.choose-button:hover:not(:disabled),
+.refresh-button:hover:not(:disabled) {
+  background: var(--color-slate-100);
 }
 
 .upload-button {
-  padding: 10px 20px;
+  padding: 10px 22px;
   border: 0;
-  border-radius: 8px;
-  background: #4f46e5;
-  color: white;
-  cursor: pointer;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .upload-button:hover:not(:disabled) {
-  background: #4338ca;
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-primary);
 }
 
 .upload-button:disabled,
@@ -1853,15 +1911,15 @@ h2 {
 }
 
 .alert-error {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #b91c1c;
+  border: 1px solid var(--color-danger-100);
+  background: var(--color-danger-50);
+  color: var(--color-danger-700);
 }
 
 .alert-success {
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  color: #15803d;
+  border: 1px solid var(--color-success-100);
+  background: var(--color-success-50);
+  color: var(--color-success-700);
 }
 
 /* 搜索工具栏 */
@@ -1878,14 +1936,20 @@ h2 {
   flex: 1;
   max-width: 360px;
   padding: 9px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-800);
   outline: none;
   font-size: 13px;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .search-input:focus {
-  border-color: #818cf8;
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
 }
 
 .filter-hint {
@@ -2138,29 +2202,33 @@ table {
 
 th {
   padding: 13px 12px;
-  background: #f8fafc;
-  color: #64748b;
-  font-weight: 500;
+  background: var(--color-slate-50);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.3px;
   white-space: nowrap;
 }
 
 td {
-  padding: 15px 12px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #475569;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--color-slate-100);
+  color: var(--color-slate-600);
 }
 
 .document-link {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #4f46e5;
+  color: var(--color-primary);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
 .document-link:hover {
+  color: var(--color-primary-700);
   text-decoration: underline;
 }
 
@@ -2297,17 +2365,21 @@ td {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgb(15 23 42 / 55%);
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: fade-in 0.2s var(--ease-out);
 }
 
 .detail-modal {
   width: min(760px, 100%);
   max-height: 90vh;
   overflow-y: auto;
-  padding: 25px;
-  border-radius: 14px;
-  background: white;
-  box-shadow: 0 20px 60px rgb(15 23 42 / 20%);
+  padding: 26px;
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-xl);
+  animation: slide-up 0.3s var(--ease-out);
 }
 
 .modal-header {
@@ -2329,11 +2401,19 @@ td {
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 7px;
-  background: #f1f5f9;
-  color: #64748b;
-  font-size: 23px;
-  cursor: pointer;
+  border-radius: var(--radius-md);
+  background: var(--color-slate-100);
+  color: var(--color-text-muted);
+  font-size: 22px;
+  line-height: 1;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.close-button:hover {
+  background: var(--color-danger-100);
+  color: var(--color-danger-600);
 }
 
 .modal-loading {
@@ -2419,17 +2499,24 @@ td {
 
 .operation-button,
 .danger-button {
-  padding: 9px 15px;
+  padding: 9px 16px;
   border: 0;
-  border-radius: 7px;
-  background: #4f46e5;
-  color: white;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
   cursor: pointer;
   white-space: nowrap;
 }
 
+.operation-button:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
 .danger-button {
-  background: #dc2626;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 6px 16px -6px rgba(220, 38, 38, 0.45);
 }
 
 .operation-button:disabled,

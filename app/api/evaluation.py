@@ -2,7 +2,7 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text as sql_text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -106,6 +106,21 @@ async def create_dataset(
     user_id: str = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    # 同名数据集校验：同一用户下数据集名称必须唯一，
+    # 否则列表中会出现多个无法区分的同名条目。
+    duplicate = await db.execute(
+        select(EvaluationDataset).where(
+            EvaluationDataset.user_id == user_id,
+            EvaluationDataset.name == request.name,
+        )
+    )
+
+    if duplicate.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"已存在同名数据集「{request.name}」，请更换名称。",
+        )
+
     dataset = EvaluationDataset(
         id=str(uuid.uuid4()),
         user_id=user_id,
@@ -228,6 +243,22 @@ async def update_dataset(
     dataset = await _get_dataset(db, dataset_id, user_id)
 
     update_data = request.model_dump(exclude_unset=True)
+
+    # 重命名时同样不允许与用户其他数据集重名
+    if "name" in update_data and update_data["name"] != dataset.name:
+        duplicate = await db.execute(
+            select(EvaluationDataset).where(
+                EvaluationDataset.user_id == user_id,
+                EvaluationDataset.name == update_data["name"],
+                EvaluationDataset.id != dataset_id,
+            )
+        )
+
+        if duplicate.scalar_one_or_none() is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"已存在同名数据集「{update_data['name']}」，请更换名称。",
+            )
 
     for key, value in update_data.items():
         setattr(dataset, key, value)
@@ -457,6 +488,36 @@ async def create_relevance_label(
 ):
     await _get_question(db, question_id, user_id)
 
+    # Chunk 存在性校验：标注必须指向当前用户知识库中真实存在的 Chunk，
+    # 否则评估时该标注永远无法命中，指标被无声拉低。
+    # langchain_id 是 UUID 列，先做格式校验，避免非 UUID 字符串触发数据库类型错误。
+    try:
+        chunk_uuid = uuid.UUID(request.chunk_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Chunk ID 格式无效，应为 UUID，请从知识库文档详情页复制。",
+        )
+
+    chunk_row = await db.execute(
+        sql_text(
+            "SELECT 1 FROM knowledge_documents "
+            "WHERE langchain_id = :chunk_id "
+            "AND langchain_metadata ->> 'user_id' = :user_id "
+            "LIMIT 1"
+        ),
+        {"chunk_id": str(chunk_uuid), "user_id": user_id},
+    )
+
+    if chunk_row.first() is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Chunk ID 在你的知识库中不存在，"
+                "请从知识库文档详情页复制有效的 Chunk ID。"
+            ),
+        )
+
     label = EvaluationRelevanceLabel(
         id=str(uuid.uuid4()),
         question_id=question_id,
@@ -660,6 +721,20 @@ async def import_dataset(
             detail="导入内容至少要包含 1 个测试问题。",
         )
 
+    # 导入同样不允许与已有数据集重名
+    duplicate = await db.execute(
+        select(EvaluationDataset).where(
+            EvaluationDataset.user_id == user_id,
+            EvaluationDataset.name == request.name,
+        )
+    )
+
+    if duplicate.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"已存在同名数据集「{request.name}」，请更换导入文件中的名称。",
+        )
+
     dataset = EvaluationDataset(
         id=str(uuid.uuid4()),
         user_id=user_id,
@@ -720,7 +795,41 @@ async def import_dataset(
                     "已保留相关性等级最高的一条。"
                 )
 
+            # Chunk 存在性校验：导入的标注若指向当前知识库不存在的 Chunk，
+            # 跳过并在警告中说明，避免评估指标被无声拉低。
+            # langchain_id 是 UUID 列，格式非法的 Chunk ID 同样跳过。
+            valid_labels: dict[str, DatasetImportLabel] = {}
+
             for label in best_grades.values():
+                try:
+                    chunk_uuid = str(uuid.UUID(label.chunk_id))
+                except ValueError:
+                    warnings.append(
+                        f"第 {index} 个问题的标注 Chunk ID "
+                        f"「{label.chunk_id[:24]}」格式无效，已跳过。"
+                    )
+                    continue
+
+                chunk_row = await db.execute(
+                    sql_text(
+                        "SELECT 1 FROM knowledge_documents "
+                        "WHERE langchain_id = :chunk_id "
+                        "AND langchain_metadata ->> 'user_id' = :user_id "
+                        "LIMIT 1"
+                    ),
+                    {"chunk_id": chunk_uuid, "user_id": user_id},
+                )
+
+                if chunk_row.first() is None:
+                    warnings.append(
+                        f"第 {index} 个问题的标注 Chunk ID "
+                        f"「{label.chunk_id[:24]}」在当前知识库中不存在，已跳过。"
+                    )
+                    continue
+
+                valid_labels[label.chunk_id] = label
+
+            for label in valid_labels.values():
                 db.add(
                     EvaluationRelevanceLabel(
                         id=str(uuid.uuid4()),

@@ -203,37 +203,6 @@ onMounted(() => {
 
 <template>
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon">K</div>
-      <span class="brand-text">智能问答</span>
-
-      <button
-        class="collapse-button"
-        type="button"
-        title="收起侧边栏"
-        aria-label="收起侧边栏"
-        @click="emit('collapse')"
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path
-            d="M12 5l-5 5 5 5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M15.5 4.5v11"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-          />
-        </svg>
-      </button>
-    </div>
-
     <button class="new-chat-button" @click="emit('new')">
       <span>＋</span>
       新建对话
@@ -242,13 +211,15 @@ onMounted(() => {
     <div class="history-section">
       <div class="section-heading">
         <span>最近对话</span>
-        <button
-          class="refresh-button"
-          title="刷新会话"
-          @click="refresh"
-        >
-          ↻
-        </button>
+        <div class="heading-actions">
+          <button
+            class="refresh-button"
+            title="刷新会话"
+            @click="refresh"
+          >
+            ↻
+          </button>
+        </div>
       </div>
 
       <div v-if="loading && conversations.length === 0" class="empty-tip">
@@ -373,102 +344,60 @@ onMounted(() => {
   min-width: 250px;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  color: #334155;
-  border-right: 1px solid #e5e7eb;
+  background: var(--color-bg);
+  color: var(--color-slate-700);
+  border-right: 1px solid var(--color-border);
   padding: 20px 14px 16px;
   box-sizing: border-box;
 }
 
-.brand {
+.heading-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 4px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 22px;
-}
-
-.brand-icon {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: #6366f1;
-  color: white;
-  font-size: 17px;
-}
-
-.brand-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
- * 收起按钮：作为品牌行的一个普通图标按钮，
- * 不再浮在侧边栏边缘（原先 translate(50%) 的悬浮胶囊）。
- */
-.collapse-button {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.collapse-button svg {
-  width: 16px;
-  height: 16px;
-}
-
-.collapse-button:hover {
-  background: #f1f5f9;
-  color: #4f46e5;
+  gap: 2px;
 }
 
 .new-chat-button {
   width: 100%;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 11px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  color: #334155;
-  background: #f8fafc;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
   font-size: 14px;
-  text-align: left;
-  cursor: pointer;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    filter var(--transition-fast);
 }
 
 .new-chat-button:hover {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4338ca;
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-primary);
+}
+
+.new-chat-button:active {
+  transform: translateY(0);
 }
 
 .new-chat-button span {
-  margin-right: 8px;
-  font-size: 15px;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .history-section {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin-top: 22px;
+  margin-top: 20px;
 }
 
 .section-heading {
@@ -476,26 +405,36 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 0 6px 10px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
 }
 
 .refresh-button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #94a3b8;
-  font-size: 17px;
+  color: var(--color-text-subtle);
+  font-size: 16px;
   line-height: 1;
-  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .refresh-button:hover {
-  color: #4f46e5;
+  color: var(--color-primary);
+  background: var(--color-primary-50);
 }
 
 .empty-tip {
   padding: 12px 8px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -505,12 +444,12 @@ onMounted(() => {
   margin-top: 6px;
   border: 0;
   background: transparent;
-  color: #4f46e5;
-  cursor: pointer;
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 .empty-tip.error {
-  color: #dc2626;
+  color: var(--color-danger-600);
 }
 
 .conversation-list {
@@ -518,26 +457,30 @@ onMounted(() => {
   /* minmax(0, 1fr)：长标题是 nowrap，默认 min-width:auto 会把
      格子撑到内容宽度，导致整行溢出侧边栏、操作按钮跑到栏外 */
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: 3px;
 }
 
 .conversation-item {
   position: relative;
   min-width: 0;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   padding: 9px 10px;
+  transition: background var(--transition-fast);
 }
 
 .conversation-item:hover {
-  background: #f1f5f9;
+  background: var(--color-slate-100);
 }
 
 .conversation-item.selected {
-  background: #eef2ff;
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-100);
 }
 
 .conversation-item.selected .conversation-title {
-  color: #4338ca;
+  color: var(--color-primary-700);
+  font-weight: 600;
 }
 
 .conversation-main {
@@ -556,11 +499,11 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13.5px;
-  color: #334155;
+  color: var(--color-slate-700);
 }
 
 .conversation-date {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 11px;
 }
 
@@ -571,7 +514,7 @@ onMounted(() => {
   display: flex;
   gap: 2px;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--transition-fast);
 }
 
 /* 当前会话常显操作，避免用户不知道这里可以改名/删除 */
@@ -589,18 +532,19 @@ onMounted(() => {
 }
 
 .action-button {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   /* 透明底 + 深一档的图标色，在白底和浅紫选中底上都看得清 */
   background: transparent;
-  color: #94a3b8;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  color: var(--color-text-subtle);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .action-button svg {
@@ -609,13 +553,13 @@ onMounted(() => {
 }
 
 .action-button:hover {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
 }
 
 .action-button.danger:hover {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--color-danger-100);
+  color: var(--color-danger-600);
 }
 
 .action-button:disabled {
@@ -625,21 +569,20 @@ onMounted(() => {
 
 .rename-input {
   width: 100%;
-  padding: 5px 8px;
-  border: 1px solid #a5b4fc;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e293b;
+  padding: 6px 8px;
+  border: 1px solid var(--color-primary-300);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-slate-800);
   font-size: 13.5px;
-  font-family: inherit;
   outline: none;
   box-sizing: border-box;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
 }
 
 .conversation-item.editing {
-  background: #ffffff;
-  border: 1px solid #c7d2fe;
+  background: var(--color-bg);
+  border: 1px solid var(--color-primary-200);
   padding: 8px 9px;
 }
 
@@ -647,10 +590,16 @@ onMounted(() => {
   width: 100%;
   padding: 10px;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #4f46e5;
+  color: var(--color-primary);
   font-size: 12px;
-  cursor: pointer;
+  font-weight: 600;
+  transition: background var(--transition-fast);
+}
+
+.load-more:hover {
+  background: var(--color-primary-50);
 }
 
 .load-more:disabled {

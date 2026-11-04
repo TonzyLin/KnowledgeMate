@@ -45,8 +45,14 @@ function closeMobile() {
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background: #f8fafc;
-  color: #1e293b;
+  background:
+    radial-gradient(
+      1200px 600px at 85% -10%,
+      rgba(99, 102, 241, 0.06),
+      transparent 60%
+    ),
+    #f6f8fc;
+  color: var(--color-slate-800);
 }
 
 /* 左侧固定侧边栏（始终存在，不随路由卸载） */
@@ -71,13 +77,24 @@ function closeMobile() {
   z-index: 50;
   align-self: flex-start;
   margin: 12px 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  color: #334155;
-  font-size: 18px;
-  cursor: pointer;
+  padding: 8px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-600);
+  font-size: 17px;
+  line-height: 1;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.mobile-menu-btn:hover {
+  border-color: var(--color-primary-300);
+  color: var(--color-primary);
+  transform: translateY(-1px);
 }
 
 .nav-backdrop {
@@ -95,6 +112,9 @@ function closeMobile() {
     inset: 0;
     z-index: 150;
     background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: fade-in 0.2s var(--ease-out);
   }
 }
 </style>

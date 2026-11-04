@@ -2,11 +2,14 @@
   <div class="analytics-layout">
     <main class="main-area">
       <header class="topbar">
-        <div>
-          <div class="breadcrumb">
-            KnowledgeMate / RAG Evaluation / Analytics
+        <div class="topbar-left">
+          <span class="header-icon">📈</span>
+          <div>
+            <h1>实验分析与指标对比</h1>
+            <p class="header-desc">
+              对比不同参数配置下的评估结果，观察 Reranker 对检索指标的影响，辅助选择更合适的检索配置
+            </p>
           </div>
-          <h1>实验分析与指标对比</h1>
         </div>
 
         <button
@@ -961,10 +964,15 @@ onMounted(async () => {
   flex-direction: column;
   height: 100%;
   min-height: 100%;
-  background: #f8fafc;
-  color: #1e293b;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    "Microsoft YaHei", sans-serif;
+  background:
+    radial-gradient(
+      1000px 480px at 85% -10%,
+      rgba(99, 102, 241, 0.07),
+      transparent 60%
+    ),
+    #f6f8fc;
+  color: var(--color-slate-800);
+  font-family: var(--font-sans);
 }
 
 /* Sidebar */
@@ -1092,26 +1100,50 @@ onMounted(async () => {
 }
 
 .topbar {
-  min-height: 90px;
-  padding: 16px 38px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  min-height: 72px;
+  padding: 0 32px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
 }
 
-.breadcrumb {
-  color: #94a3b8;
-  font-size: 12px;
-  margin-bottom: 5px;
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
 }
 
 .topbar h1 {
-  font-size: 21px;
-  margin: 0;
+  font-size: 18px;
+  margin: 0 0 3px;
   font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong);
+}
+
+/* 功能说明副标题（替代原面包屑） */
+.header-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
 }
 
 .page-content {
@@ -1139,30 +1171,46 @@ onMounted(async () => {
 
 .primary-button {
   color: #fff;
-  background: #4f46e5;
-  border: 1px solid #4f46e5;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-primary-sm);
+}
+
+.primary-button:hover {
+  filter: brightness(1.07);
+  box-shadow: var(--shadow-primary);
 }
 
 .secondary-button {
-  color: #475569;
-  background: #fff;
-  border: 1px solid #dbe1ea;
+  color: var(--color-slate-600);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
 }
 
 .secondary-button:hover {
-  background: #f8fafc;
+  background: var(--color-slate-100);
 }
 
 /* Links */
 
 .primary-link {
   display: inline-block;
-  padding: 10px 15px;
+  padding: 10px 16px;
   color: #fff;
-  background: #4f46e5;
-  border-radius: 7px;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border-radius: var(--radius-md);
   font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
   text-decoration: none;
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast);
+}
+
+.primary-link:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
 }
 
 /* Banner */
@@ -1172,19 +1220,24 @@ onMounted(async () => {
   align-items: center;
   gap: 17px;
   padding: 21px 24px;
-  border-radius: 10px;
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    135deg,
+    rgba(238, 242, 255, 0.9),
+    rgba(245, 247, 255, 0.7)
+  );
+  border: 1px solid var(--color-primary-100);
   margin-bottom: 24px;
 }
 
 .intro-icon {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
   font-size: 23px;
   flex-shrink: 0;
 }
@@ -1204,11 +1257,12 @@ onMounted(async () => {
 /* Panel */
 
 .panel {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 24px;
   margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
 }
 
 .panel-header {
@@ -1263,17 +1317,20 @@ onMounted(async () => {
   width: 100%;
   min-width: 0;
   padding: 10px 11px;
-  border: 1px solid #dbe1ea;
-  border-radius: 6px;
-  background: #fff;
-  color: #1e293b;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-slate-800);
   font-size: 12px;
   outline: none;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .form-field select:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px #6366f11a;
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
 }
 
 .dataset-selector > .form-field {
@@ -1312,20 +1369,30 @@ onMounted(async () => {
 }
 
 .stat-card {
-  background: #fff;
+  background: var(--color-bg);
   padding: 20px;
-  border: 1px solid #e5e7eb;
-  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .stat-value {
   font-size: 25px;
   font-weight: 700;
+  color: var(--color-text-strong);
   margin-top: 10px;
 }
 
@@ -1363,9 +1430,10 @@ onMounted(async () => {
 
 .compare-card {
   padding: 18px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fbfcff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-xs);
 }
 
 .compare-label {
@@ -1655,9 +1723,10 @@ onMounted(async () => {
 
 .metric-table th,
 .history-table th {
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--color-slate-50);
+  color: var(--color-text-muted);
   font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
 .metric-name {
@@ -1805,11 +1874,12 @@ onMounted(async () => {
   bottom: 25px;
   z-index: 200;
   padding: 13px 20px;
-  border-radius: 7px;
-  background: #166534;
+  border-radius: var(--radius-md);
+  background: var(--color-success-700);
   color: #fff;
   font-size: 13px;
-  box-shadow: 0 8px 25px #0002;
+  box-shadow: var(--shadow-lg);
+  animation: slide-up 0.25s var(--ease-out);
 }
 
 .toast.error {

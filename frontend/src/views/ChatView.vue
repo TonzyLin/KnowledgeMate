@@ -734,17 +734,6 @@ function getSelectedSourceTitle() {
 
 <template>
   <div class="chat-layout">
-    <ConversationSidebar
-      v-show="chatSidebarVisible"
-      ref="sidebarRef"
-      :current-conversation-id="conversationId"
-      :busy="sending"
-      @select="selectConversation"
-      @new="newConversation"
-      @collapse="chatSidebarVisible = false"
-      @deleted="handleConversationDeleted"
-    />
-
     <main class="main-panel">
       <header class="topbar">
         <div class="topbar-left">
@@ -776,6 +765,8 @@ function getSelectedSourceTitle() {
             </svg>
           </button>
 
+          <span class="header-icon">💬</span>
+
           <div>
             <div class="page-title">AI 知识问答</div>
             <div class="page-subtitle">
@@ -790,7 +781,20 @@ function getSelectedSourceTitle() {
         </div>
       </header>
 
-      <section ref="messageContainer" class="message-container">
+      <div class="content-wrap">
+        <ConversationSidebar
+          v-show="chatSidebarVisible"
+          ref="sidebarRef"
+          :current-conversation-id="conversationId"
+          :busy="sending"
+          @select="selectConversation"
+          @new="newConversation"
+          @collapse="chatSidebarVisible = false"
+          @deleted="handleConversationDeleted"
+        />
+
+        <div class="chat-body">
+          <section ref="messageContainer" class="message-container">
         <div v-if="loadingHistory" class="history-loading">
           <span class="typing-dots">...</span>
           正在加载最近一次对话
@@ -1145,6 +1149,8 @@ function getSelectedSourceTitle() {
           AI 回答基于检索到的知识库内容，请结合引用来源核实重要信息。
         </div>
       </footer>
+        </div>
+      </div>
     </main>
   </div>
 </template>
@@ -1155,8 +1161,14 @@ function getSelectedSourceTitle() {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #f8fafc;
-  color: #1e293b;
+  background:
+    radial-gradient(
+      900px 480px at 80% -10%,
+      rgba(99, 102, 241, 0.07),
+      transparent 60%
+    ),
+    #f6f8fc;
+  color: var(--color-slate-800);
 }
 
 .main-panel {
@@ -1166,15 +1178,32 @@ function getSelectedSourceTitle() {
   flex-direction: column;
 }
 
+/* 横栏下方区域：左侧会话列表 + 右侧问答主体并排 */
+.content-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+/* 问答主体：消息区可滚动，输入区固定在底部 */
+.chat-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .topbar {
-  height: 76px;
+  min-height: 72px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 36px;
-  background: white;
-  border-bottom: 1px solid #e5e7eb;
+  gap: 20px;
+  padding: 0 32px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .topbar-left {
@@ -1184,23 +1213,40 @@ function getSelectedSourceTitle() {
   min-width: 0;
 }
 
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
+}
+
 /*
  * 展开「最近对话」侧边栏：位于问答界面左上角（标题左侧），
  * 图标与 ConversationSidebar 的收起按钮互为镜像。
  */
 .expand-sidebar-button {
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #64748b;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  box-shadow: var(--shadow-xs);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .expand-sidebar-button svg {
@@ -1209,20 +1255,22 @@ function getSelectedSourceTitle() {
 }
 
 .expand-sidebar-button:hover {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4f46e5;
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-200);
+  color: var(--color-primary);
 }
 
 .page-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong);
 }
 
 .page-subtitle {
-  color: #94a3b8;
-  font-size: 12px;
-  margin-top: 5px;
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
+  margin-top: 4px;
 }
 
 .status-indicator {
@@ -1260,25 +1308,27 @@ function getSelectedSourceTitle() {
 }
 
 .welcome-icon {
-  width: 58px;
-  height: 58px;
+  width: 62px;
+  height: 62px;
   display: grid;
   place-items: center;
   margin: 0 auto 22px;
   border-radius: 18px;
-  background: #eef2ff;
-  color: #6366f1;
+  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  color: #fff;
   font-size: 30px;
+  box-shadow: var(--shadow-primary);
 }
 
 .welcome h1 {
-  font-size: 25px;
-  color: #1e293b;
+  font-size: 26px;
+  color: var(--color-text-strong);
+  letter-spacing: -0.5px;
 }
 
 .welcome p {
   margin: 14px auto 28px;
-  color: #64748b;
+  color: var(--color-text-muted);
   line-height: 1.8;
   font-size: 14px;
 }
@@ -1289,23 +1339,30 @@ function getSelectedSourceTitle() {
 }
 
 .suggestion-list button {
-  padding: 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: white;
-  color: #475569;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-slate-600);
   text-align: left;
-  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .suggestion-list button:hover {
-  border-color: #818cf8;
-  background: #f8faff;
+  border-color: var(--color-primary-300);
+  background: var(--color-primary-50);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .suggestion-list button span {
   margin-right: 10px;
-  color: #6366f1;
+  color: var(--color-primary);
 }
 
 .message-row {
@@ -1320,7 +1377,8 @@ function getSelectedSourceTitle() {
 }
 
 .message-row.user .message-avatar {
-  background: #64748b;
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+  box-shadow: var(--shadow-sm);
 }
 
 .message-body {
@@ -1329,7 +1387,7 @@ function getSelectedSourceTitle() {
 }
 
 .message-role {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 12px;
   margin-bottom: 9px;
 }
@@ -1340,31 +1398,35 @@ function getSelectedSourceTitle() {
 
 .message-content {
   padding: 14px 17px;
-  border-radius: 12px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  color: #334155;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-slate-700);
   font-size: 14px;
   line-height: 1.9;
+  box-shadow: var(--shadow-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .message-row.user .message-content {
-  background: #eef2ff;
-  border-color: #e0e7ff;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: var(--shadow-primary-sm);
 }
 
 .message-avatar {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #4f46e5;
-  color: white;
+  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  color: #fff;
   font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
 }
 
 .thinking {
@@ -1385,20 +1447,23 @@ function getSelectedSourceTitle() {
 .citation-link {
   display: inline;
   margin: 0 2px;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border: 0;
-  border-radius: 5px;
-  background: #eef2ff;
-  color: #4f46e5;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   vertical-align: baseline;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .citation-link:hover {
-  background: #4f46e5;
-  color: white;
+  background: var(--color-primary);
+  color: #fff;
 }
 
 .citation-link:focus-visible {
@@ -1748,18 +1813,20 @@ function getSelectedSourceTitle() {
 
 .error-banner {
   margin: 0 8% 10px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: #fef2f2;
-  color: #dc2626;
+  padding: 11px 14px;
+  border: 1px solid var(--color-danger-100);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-50);
+  color: var(--color-danger-600);
   font-size: 13px;
 }
 
 .input-area {
   flex-shrink: 0;
   padding: 18px 8% 20px;
-  background: white;
-  border-top: 1px solid #e5e7eb;
+  background:
+    linear-gradient(180deg, rgba(246, 248, 252, 0), #ffffff 40%);
+  border-top: 1px solid var(--color-border);
 }
 
 .input-box {
@@ -1769,14 +1836,20 @@ function getSelectedSourceTitle() {
   max-width: 900px;
   margin: 0 auto;
   padding: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-md);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .input-box:focus-within {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px #eef2ff;
+  border-color: var(--color-primary-400);
+  box-shadow:
+    0 0 0 3.5px rgba(99, 102, 241, 0.14),
+    var(--shadow-md);
 }
 
 .input-box textarea {
@@ -1786,39 +1859,54 @@ function getSelectedSourceTitle() {
   border: 0;
   outline: none;
   background: transparent;
-  color: #1e293b;
+  color: var(--color-slate-800);
   font-family: inherit;
   font-size: 14px;
   line-height: 1.6;
 }
 
 .input-box textarea::placeholder {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 
 .send-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 10px 18px;
   border: 0;
-  border-radius: 8px;
-  background: #4f46e5;
-  color: white;
-  cursor: pointer;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-primary-sm);
+  transition:
+    transform var(--transition-fast),
+    filter var(--transition-fast),
+    box-shadow var(--transition-fast);
   white-space: nowrap;
 }
 
 .send-button:hover:not(:disabled) {
-  background: #4338ca;
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-primary);
+}
+
+.send-button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .send-button:disabled {
-  background: #c7d2fe;
+  background: var(--color-primary-200);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .input-hint {
   max-width: 900px;
   margin: 10px auto 0;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 11px;
   text-align: center;
 }

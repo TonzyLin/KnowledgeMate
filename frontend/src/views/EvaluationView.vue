@@ -3,9 +3,14 @@
     <!-- 主区域 -->
     <main class="main-area">
       <header class="topbar">
-        <div>
-          <div class="breadcrumb">KnowledgeMate / RAG Evaluation</div>
-          <h1>RAG 评估管理</h1>
+        <div class="topbar-left">
+          <span class="header-icon">📊</span>
+          <div>
+            <h1>RAG 评估管理</h1>
+            <p class="header-desc">
+              通过测试问题和相关性标注，评估混合检索与 Reranker 的表现，对比重排前后的指标变化
+            </p>
+          </div>
         </div>
 
         <button class="primary-button" @click="openCreateDataset">
@@ -1742,10 +1747,15 @@ onMounted(async () => {
   flex-direction: column;
   height: 100%;
   min-height: 100%;
-  background: #f8fafc;
-  color: #1e293b;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    "Microsoft YaHei", sans-serif;
+  background:
+    radial-gradient(
+      1000px 480px at 85% -10%,
+      rgba(99, 102, 241, 0.07),
+      transparent 60%
+    ),
+    #f6f8fc;
+  color: var(--color-slate-800);
+  font-family: var(--font-sans);
 }
 
 /* Sidebar */
@@ -1873,26 +1883,50 @@ onMounted(async () => {
 }
 
 .topbar {
-  height: 90px;
-  padding: 0 38px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  min-height: 72px;
+  padding: 0 32px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
 }
 
-.breadcrumb {
-  color: #94a3b8;
-  font-size: 12px;
-  margin-bottom: 5px;
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
 }
 
 .topbar h1 {
-  font-size: 21px;
-  margin: 0;
+  font-size: 18px;
+  margin: 0 0 3px;
   font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong);
+}
+
+/* 功能说明副标题（替代原面包屑） */
+.header-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
 }
 
 .page-content {
@@ -1920,28 +1954,31 @@ onMounted(async () => {
 
 .primary-button {
   color: #fff;
-  background: #4f46e5;
-  border: 1px solid #4f46e5;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-primary-sm);
 }
 
 .primary-button:hover {
-  background: #4338ca;
+  filter: brightness(1.07);
+  box-shadow: var(--shadow-primary);
 }
 
 .primary-button:disabled,
 .secondary-button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .secondary-button {
-  color: #475569;
-  background: #fff;
-  border: 1px solid #dbe1ea;
+  color: var(--color-slate-600);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
 }
 
 .secondary-button:hover {
-  background: #f8fafc;
+  background: var(--color-slate-100);
 }
 
 .primary-button.small,
@@ -1957,19 +1994,24 @@ onMounted(async () => {
   align-items: center;
   gap: 17px;
   padding: 21px 24px;
-  border-radius: 10px;
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    135deg,
+    rgba(238, 242, 255, 0.9),
+    rgba(245, 247, 255, 0.7)
+  );
+  border: 1px solid var(--color-primary-100);
   margin-bottom: 24px;
 }
 
 .intro-icon {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
   font-size: 23px;
 }
 
@@ -1995,20 +2037,30 @@ onMounted(async () => {
 }
 
 .stat-card {
-  background: #fff;
+  background: var(--color-bg);
   padding: 20px;
-  border: 1px solid #e5e7eb;
-  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .stat-value {
   font-size: 27px;
   font-weight: 700;
+  color: var(--color-text-strong);
   margin-top: 10px;
 }
 
@@ -2021,11 +2073,12 @@ onMounted(async () => {
 /* Panels */
 
 .panel {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 24px;
   margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
 }
 
 .panel-header {
@@ -2046,10 +2099,10 @@ onMounted(async () => {
 .question-edit-input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-  background: #fff;
-  color: #0f172a;
+  border: 1px solid var(--color-primary-200);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-900);
   font-size: 13px;
   line-height: 1.7;
   resize: vertical;
@@ -2058,8 +2111,8 @@ onMounted(async () => {
 
 .question-edit-input:focus {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
 }
 
 .question-edit-actions {
@@ -2134,7 +2187,11 @@ onMounted(async () => {
 }
 
 .dataset-row.selected {
-  background: #eef2ff;
+  background: var(--color-primary-50);
+}
+
+.dataset-row.selected .dataset-name {
+  color: var(--color-primary-700);
 }
 
 .dataset-icon {
@@ -2228,9 +2285,18 @@ onMounted(async () => {
 }
 
 .question-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 17px;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.question-card:hover {
+  border-color: var(--color-primary-200);
+  box-shadow: var(--shadow-sm);
 }
 
 .question-heading {
@@ -2406,20 +2472,23 @@ onMounted(async () => {
   width: 100%;
   min-width: 0;
   padding: 10px 11px;
-  border: 1px solid #dbe1ea;
-  border-radius: 6px;
-  background: #fff;
-  color: #1e293b;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-slate-800);
   font-size: 12px;
   outline: none;
   font-family: inherit;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px #6366f11a;
+  border-color: var(--color-primary-500);
+  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
 }
 
 .form-field small {
@@ -2551,10 +2620,11 @@ onMounted(async () => {
 }
 
 .metric-table th {
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--color-slate-50);
+  color: var(--color-text-muted);
   font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
 .metric-name {
@@ -2707,19 +2777,23 @@ onMounted(async () => {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #0f172a80;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
   padding: 20px;
+  animation: fade-in 0.2s var(--ease-out);
 }
 
 .modal {
   width: 100%;
   max-width: 500px;
-  background: #fff;
-  border-radius: 11px;
+  background: var(--color-bg);
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: 0 20px 50px #0002;
+  box-shadow: var(--shadow-xl);
+  animation: slide-up 0.3s var(--ease-out);
 }
 
 .modal-header {
@@ -2766,12 +2840,13 @@ onMounted(async () => {
   bottom: 25px;
   z-index: 200;
   padding: 13px 20px;
-  border-radius: 7px;
-  background: #1e293b;
+  border-radius: var(--radius-md);
+  background: var(--color-slate-800);
   color: #fff;
   font-size: 13px;
-  box-shadow: 0 8px 25px #0002;
+  box-shadow: var(--shadow-lg);
   max-width: min(420px, calc(100vw - 40px));
+  animation: slide-up 0.25s var(--ease-out);
 }
 
 .toast.success {

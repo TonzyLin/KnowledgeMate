@@ -505,12 +505,15 @@ onMounted(loadData)
 <template>
   <div class="evaluation-detail-page">
     <header class="page-header">
-      <div>
+      <div class="title-row">
         <button class="back-button" @click="backToAnalytics">
           ← 返回实验分析
         </button>
-        <h1>逐题评估详情</h1>
-        <p>分析每道问题的检索命中、重排效果和失败原因</p>
+        <span class="header-icon">📈</span>
+        <div class="title-text">
+          <h1>逐题评估详情</h1>
+          <p>分析每道问题的检索命中、重排效果和失败原因</p>
+        </div>
       </div>
 
       <div class="header-actions">
@@ -1112,15 +1115,62 @@ onMounted(loadData)
 }
 
 .page-header {
-  margin-bottom: 24px;
+  min-height: 72px;
+  margin: -28px -28px 24px;
+  padding: 12px 32px;
+  /* 窄屏空间不足时换行，保证标题与按钮不被挤压；宽屏仍为单行 */
+  flex-wrap: wrap;
+  row-gap: 10px;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title-row {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 按钮文字不换行，避免窄屏断成两行 */
+.back-button,
+.header-actions button {
+  white-space: nowrap;
+}
+
+/* 横栏标题前的统一图标 */
+.header-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.title-text {
+  min-width: 0;
 }
 
 .page-header h1 {
-  margin: 12px 0 6px;
-  font-size: 26px;
+  margin: 0 0 3px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong);
 }
 
-.page-header p,
+.page-header p {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
+}
+
 .section-heading p {
   margin: 0;
   color: #6b7280;
@@ -1129,38 +1179,56 @@ onMounted(loadData)
 
 .back-button,
 .refresh-button {
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: white;
-  padding: 9px 14px;
-  cursor: pointer;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-600);
+  font-weight: 600;
+  padding: 9px 15px;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.back-button:hover {
+  background: var(--color-slate-100);
 }
 
 .refresh-button {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: white;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: var(--shadow-primary-sm);
+}
+
+.refresh-button:hover:not(:disabled) {
+  filter: brightness(1.07);
 }
 
 .header-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .export-button {
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: white;
-  color: #334155;
-  padding: 9px 14px;
-  cursor: pointer;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-slate-700);
+  font-weight: 600;
+  padding: 9px 15px;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .export-button:hover:not(:disabled) {
-  border-color: #6366f1;
-  color: #4338ca;
-  background: #eef2ff;
+  border-color: var(--color-primary-300);
+  color: var(--color-primary-700);
+  background: var(--color-primary-50);
 }
 
 button:disabled {
@@ -1172,9 +1240,10 @@ button:disabled {
 .panel,
 .run-info,
 .overview-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .state-card {
@@ -1275,8 +1344,10 @@ button:disabled {
 }
 
 .metric-table th {
-  color: #6b7280;
-  background: #f9fafb;
+  color: var(--color-text-muted);
+  background: var(--color-slate-50);
+  font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
 .chunk-id-cell {
@@ -1314,18 +1385,28 @@ button:disabled {
 
 .filter-tabs button {
   flex: 1;
-  border: 1px solid #e5e7eb;
-  background: white;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-slate-600);
   padding: 8px 4px;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   font-size: 12px;
-  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.filter-tabs button:hover {
+  border-color: var(--color-primary-200);
 }
 
 .filter-tabs button.active {
-  color: #2563eb;
-  background: #eff6ff;
-  border-color: #93c5fd;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border-color: transparent;
+  box-shadow: var(--shadow-primary-sm);
 }
 
 .question-list {
@@ -1339,16 +1420,25 @@ button:disabled {
 .question-item {
   width: 100%;
   text-align: left;
-  border: 1px solid #e5e7eb;
-  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 12px;
-  background: white;
-  cursor: pointer;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.question-item:hover {
+  box-shadow: var(--shadow-sm);
 }
 
 .question-item.selected {
-  border-color: #3b82f6;
-  background: #eff6ff;
+  border-color: var(--color-primary-300);
+  background: var(--color-primary-50);
+  box-shadow: var(--shadow-sm);
 }
 
 .question-item p {
@@ -1524,8 +1614,17 @@ button:disabled {
 
 .result-card {
   padding: 15px;
-  border: 1px solid #e5e7eb;
-  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  transition:
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.result-card:hover {
+  border-color: var(--color-primary-200);
+  box-shadow: var(--shadow-sm);
 }
 
 .result-header > div,
