@@ -1,5 +1,8 @@
 
 import request from '../utils/request'
+import { API_BASE_URL } from '../utils/apiBase'
+import { authFetch } from '../utils/authFetch'
+import { redirectToLogin } from '../utils/authSession'
 
 export interface ChatRequest {
   question: string
@@ -100,22 +103,19 @@ export async function streamQuestion(
   data: ChatRequest,
   onEvent: (event: StreamEvent) => void,
 ): Promise<void> {
-  const baseURL = import.meta.env.VITE_API_BASE_URL
-  const token = localStorage.getItem('access_token')
+  const baseURL = API_BASE_URL
 
-  const response = await fetch(`${baseURL}/chat/stream`, {
+  const response = await authFetch(`${baseURL}/chat/stream`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(data),
   })
 
   if (response.status === 401) {
-    localStorage.removeItem('access_token')
-    window.location.href = '/login'
+    redirectToLogin()
     throw new Error('登录状态已失效，请重新登录')
   }
 

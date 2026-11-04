@@ -118,7 +118,10 @@ curl -fsS http://localhost:8080/api/v1/health
 2. `APP_ENV=production`，`CORS_ORIGINS` 只填真实域名。
 3. `JWT_SECRET_KEY` 使用 `openssl rand -hex 32` 生成。
 4. 前置一层 HTTPS 网关（Nginx / 云负载均衡），并透传 `X-Request-ID`。
-5. `frontend` 的 `VITE_API_BASE_URL` 使用相对路径 `/api/v1`，由 Nginx 代理，避免跨域。
+5. `frontend` 的 `VITE_API_BASE_URL` 使用相对路径 `/api/v1`，由 Nginx 代理，避免跨域。**这是刷新令牌 Cookie 生效的前提**。
+6. 应用启动时会集中校验配置；生产环境命中以下任一项会**直接拒绝启动**：CORS 含 `*` 或 localhost、JWT 密钥含示例/弱值、数据库 URL 仍是 `change_this_password`、`DASHSCOPE_API_KEY` 为空。
+7. 生产环境刷新令牌 Cookie 自动带 `Secure`；开发用 http 时不带，便于本地调试。
+8. 仅在部署于可信反向代理之后才设 `TRUST_PROXY_HEADERS=true`，否则攻击者可伪造 `X-Forwarded-For` 绕过限流。
 
 ---
 
@@ -160,7 +163,7 @@ python -m app.tasks.outbox_dispatcher
 | 点击上传立刻报错，后端日志无请求 | 前端请求头把 FormData 当成 JSON 序列化 | 确认 `src/utils/request.ts` 未设置默认 `Content-Type` |
 | 接口返回 422 `file: Field required` | 同上，后端没收到 multipart 文件字段 | 同上 |
 | 返回 202 但一直「待处理」 | worker 或 outbox 投递器未启动 | 启动上述两个进程 |
-| 返回 400「不支持的文件类型」 | 仅支持 pdf / txt / md / markdown | 转换格式后重传 |
+| 返回 400「不支持的文件类型」 | 仅支持 pdf / docx / txt / md / markdown | 转换格式后重传（旧版 `.doc` 不受支持） |
 | 返回 413 | 超过 `MAX_UPLOAD_SIZE_MB`（默认 20） | 调整配置或压缩文件 |
 | 批量上传只有第 1 个成功，其余报 `Event loop is closed` / `'NoneType' object has no attribute 'send'` | 每个 Celery 任务新建事件循环，却复用全局连接池与 HTTP 客户端 | 已改为 `app/tasks/worker_loop.py` 复用常驻循环；确认 worker 已重启 |
 | 报 `batch size is invalid, it should not be larger than 20` | embedding 单次请求条数超过 DashScope 上限 | 已设 `chunk_size=10`；确认 worker 已重启 |
@@ -325,6 +328,15 @@ docker compose logs api | grep "3f2a9c1b"
 | `RERANK_FALLBACK_ENABLED` | true | 重排失败时降级为混合检索顺序 |
 | `MODEL_TIMEOUT` | 60 | 模型调用超时（秒） |
 | `MODEL_MAX_RETRIES` | 2 | 模型调用重试次数 |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | 30 | 访问令牌有效期（分钟） |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | 7 | 刷新令牌有效期（天） |
+| `REFRESH_COOKIE_NAME` | km_refresh | httpOnly 刷新令牌 Cookie 名 |
+| `REFRESH_COOKIE_SECURE` | 跟随 APP_ENV | 强制覆盖 Cookie 的 Secure 属性 |
+| `RATE_LIMIT_ENABLED` | true | 登录/注册/上传限流总开关 |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | 10 | 单 IP 每分钟登录次数 |
+| `RATE_LIMIT_REGISTER_PER_MINUTE` | 5 | 单 IP 每分钟注册次数 |
+| `RATE_LIMIT_UPLOAD_PER_MINUTE` | 30 | 单 IP 每分钟上传次数 |
+| `TRUST_PROXY_HEADERS` | false | 是否信任 `X-Forwarded-For` |
 
 ---
 
@@ -337,3 +349,55 @@ docker compose logs api | grep "3f2a9c1b"
 - [ ] 上传类型与大小限制已确认（`MAX_UPLOAD_SIZE_MB`）
 - [ ] 反向代理启用 HTTPS，并正确透传 `X-Forwarded-*`
 - [ ] 定期备份数据库与 `storage` 卷
+- [ ] 访问令牌有效期 ≤ 30 分钟，刷新令牌启用轮换与撤销
+- [ ] 前端不从 `localStorage` 读取或写入任何令牌
+- [ ] 登录/注册/上传限流生效（可用连续错误登录验证返回 429）
+- [ ] `TRUST_PROXY_HEADERS` 仅在可信代理之后开启
+
+---
+
+## 10. 会话与安全加固
+
+### 令牌模型
+
+| 令牌 | 存放位置 | 有效期 | 说明 |
+|---|---|---|---|
+| Access Token (JWT) | 前端**内存** | 30 分钟 | 随 `Authorization: Bearer` 发送，XSS 无法持久化窃取 |
+| Refresh Token | `httpOnly` Cookie + 服务端哈希 | 7 天 | JS 完全不可见；`SameSite=Lax`、`Path=/api/v1/auth` |
+
+- `POST /auth/login` 建立会话：响应体只有 access token，刷新令牌经 `Set-Cookie` 下发。
+- `POST /auth/refresh` **轮换**：旧令牌立即标记 `revoked_at`，签发新的 Cookie 与 access token。
+- 已撤销的刷新令牌被再次使用视为**重放**：立即撤销该用户全部会话，要求重新登录。
+- `POST /auth/logout` 撤销当前刷新令牌并清除 Cookie（幂等）。
+- 服务端 `refresh_tokens` 表只存 SHA-256 哈希；登录时会顺带清理过期记录。
+
+### 前端行为
+
+- 页面刷新后内存令牌丢失，路由守卫调用 `/auth/refresh` 静默恢复会话。
+- 任意接口返回 401 时，并发请求共享**一次**刷新（单飞），成功后只重放一次原请求；刷新失败统一跳登录页。
+- SSE 流式问答、Agent 流、报告导出、原文下载通过 `src/utils/authFetch.ts` 复用同一套 401 刷新逻辑。
+- 4xx 不重试；5xx 仅对幂等方法（GET/HEAD/PUT/DELETE）做最多 3 次退避重试，避免重复提交写操作。
+- 旧版本写在 `localStorage` 的 `access_token` 只在首次加载时迁移到内存一次，随后立即删除。
+
+### 同源要求
+
+刷新令牌 Cookie 依赖同源请求：
+
+- 本地开发：`vite.config.ts` 把 `/api` 代理到 `http://127.0.0.1:8000`，`VITE_API_BASE_URL=/api/v1`。
+- 生产：`frontend/nginx.conf` 的 `location /api/` 反代到后端。
+- **不要**把 `VITE_API_BASE_URL` 改回后端绝对地址，否则跨站请求不会携带 `SameSite=Lax` Cookie，页面刷新后会被登出。
+
+### 其他加固
+
+- 安全响应头：`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`Cache-Control: no-store`；生产额外下发 HSTS。
+- 限流：登录 / 注册 / 上传按 IP 固定窗口计数，Redis 不可用时 fail-open（记 warning），不会把缓存故障放大成全站不可用。
+- 中间件顺序（外→内）：`RequestContext → SecurityHeaders → CORS → RateLimit → 路由`，因此 429 响应同样带 CORS 头、安全头与 `X-Request-ID`。
+
+### 会话相关故障排查
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 页面刷新后立刻被登出 | 前端 API 地址改成了跨源绝对地址 | 恢复 `/api/v1` 与反向代理 |
+| 反复跳登录页 | 刷新令牌过期 / 被撤销 / 重放触发全会话撤销 | 重新登录；检查 `refresh_tokens.revoked_at` |
+| 登录返回 429 | 触发登录限流 | 等待 `Retry-After` 或调整 `RATE_LIMIT_LOGIN_PER_MINUTE` |
+| 生产启动报 `ValueError: 生产环境...` | 启动校验拦截弱配置 | 按提示替换密钥、数据库密码或 CORS |

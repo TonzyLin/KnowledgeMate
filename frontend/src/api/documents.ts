@@ -1,5 +1,7 @@
 
 import request from '../utils/request'
+import { API_BASE_URL } from '../utils/apiBase'
+import { authFetch } from '../utils/authFetch'
 
 export interface DocumentItem {
   document_id: string
@@ -337,8 +339,7 @@ export async function openDocumentFile(
     fileName?: string
   } = {},
 ): Promise<void> {
-  const baseURL = import.meta.env.VITE_API_BASE_URL
-  const token = localStorage.getItem('access_token')
+  const baseURL = API_BASE_URL
 
   const params = new URLSearchParams()
 
@@ -352,15 +353,10 @@ export async function openDocumentFile(
 
   const query = params.toString()
 
-  const response = await fetch(
+  const response = await authFetch(
     `${baseURL}/documents/${encodeURIComponent(documentId)}/file${
       query ? `?${query}` : ''
     }`,
-    {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    },
   )
 
   if (!response.ok) {

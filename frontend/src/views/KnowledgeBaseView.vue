@@ -727,6 +727,8 @@ function getFileTypeLabel(type?: string | null) {
 
   const labels: Record<string, string> = {
     pdf: 'PDF',
+    docx: 'Word',
+    doc: 'Word',
     txt: 'TXT',
     md: 'Markdown',
     markdown: 'Markdown',
@@ -814,7 +816,7 @@ function getStatusLabel(status?: string | null) {
             type="file"
             hidden
             multiple
-            accept=".pdf,.txt,.md,.markdown"
+            accept=".pdf,.docx,.txt,.md,.markdown"
             @change="handleFileChange"
           />
 
@@ -855,7 +857,7 @@ function getStatusLabel(status?: string | null) {
           </div>
 
           <p class="upload-hint">
-            支持 PDF、TXT、Markdown；每次可选择一个或多个文件。实际可上传类型及大小限制以服务端校验为准。
+            支持 PDF、Word（.docx）、TXT、Markdown；每次可选择一个或多个文件。实际可上传类型及大小限制以服务端校验为准。
           </p>
 
           <div v-if="taskMessage" class="task-message">
@@ -1417,7 +1419,7 @@ function getStatusLabel(status?: string | null) {
               ref="versionFileInput"
               type="file"
               hidden
-              accept=".pdf,.txt,.md,.markdown"
+              accept=".pdf,.docx,.txt,.md,.markdown"
               @change="handleVersionFileChange"
             />
 

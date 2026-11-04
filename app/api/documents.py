@@ -92,7 +92,7 @@ def get_original_filename(filename: str) -> str:
 
 
 # 允许上传的扩展名（与文档加载器实际支持的类型保持一致）
-ALLOWED_EXTENSIONS = {"pdf", "txt", "md", "markdown"}
+ALLOWED_EXTENSIONS = {"pdf", "docx", "txt", "md", "markdown"}
 
 
 def validate_upload(file: UploadFile) -> tuple[str, int]:

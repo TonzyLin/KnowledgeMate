@@ -1,4 +1,7 @@
 import request from '../utils/request'
+import { API_BASE_URL } from '../utils/apiBase'
+import { authFetch } from '../utils/authFetch'
+import { redirectToLogin } from '../utils/authSession'
 
 export interface EvaluationDataset {
   id: string
@@ -280,23 +283,20 @@ export async function exportEvaluationReport(
   runId: string,
   format: 'json' | 'markdown' = 'markdown',
 ): Promise<string> {
-  const baseURL = import.meta.env.VITE_API_BASE_URL
-  const token = localStorage.getItem('access_token')
+  const baseURL = API_BASE_URL
 
-  const response = await fetch(
+  const response = await authFetch(
     `${baseURL}/evaluation/runs/${runId}/report?format=${format}`,
     {
       method: 'GET',
       headers: {
         Accept: format === 'markdown' ? 'text/markdown' : 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     },
   )
 
   if (response.status === 401) {
-    localStorage.removeItem('access_token')
-    window.location.href = '/login'
+    redirectToLogin()
     throw new Error('登录状态已失效，请重新登录')
   }
 

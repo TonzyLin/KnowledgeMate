@@ -44,30 +44,42 @@ class UserService:
         return user
 
     @staticmethod
-    async def login_user(
+    async def authenticate_user(
         db: AsyncSession,
         username: str,
         password: str,
-    ) -> str:
-        """验证用户身份并签发 JWT。"""
+    ):
+        """校验账号密码并返回用户对象（不签发任何令牌）。"""
 
-        # 1. 查询用户
         user = await UserRepository.get_by_username(
             db,
             username,
         )
 
-        # 2. 验证用户状态
         if not user or not user.is_active:
             raise ValueError("用户名或密码错误")
 
-        # 3. 验证密码
         if not verify_password(
             password,
             user.password_hash,
         ):
             raise ValueError("用户名或密码错误")
 
-        # 4. 签发 JWT
+        return user
+
+    @staticmethod
+    async def login_user(
+        db: AsyncSession,
+        username: str,
+        password: str,
+    ) -> str:
+        """验证用户身份并签发 JWT（保留给不需要会话管理的调用方）。"""
+
+        user = await UserService.authenticate_user(
+            db=db,
+            username=username,
+            password=password,
+        )
+
         return create_access_token(user.id)
 

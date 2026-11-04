@@ -176,11 +176,7 @@ async function handleSubmit() {
       throw new Error('登录响应中没有 access_token')
     }
 
-    localStorage.setItem(
-      'access_token',
-      response.access_token,
-    )
-
+    // 令牌由 api/auth.ts 写入内存，这里不再触碰 localStorage
     await router.replace('/')
 
   } catch (error: unknown) {

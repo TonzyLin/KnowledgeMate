@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { chatSidebarVisible } from '../stores/uiState'
+import { logout } from '../api/auth'
 
 defineProps<{
   open?: boolean
@@ -72,8 +73,10 @@ function handleNavigate(path: string) {
   emit('navigate')
 }
 
-function handleLogout() {
-  localStorage.removeItem('access_token')
+async function handleLogout() {
+  // 先撤销服务端刷新令牌，再清理本地展示信息
+  await logout()
+
   localStorage.removeItem('username')
   emit('logout')
   router.push('/login')

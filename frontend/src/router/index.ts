@@ -10,6 +10,7 @@ import EvaluationAnalyticsView from '../views/EvaluationAnalyticsView.vue'
 import EvaluationRunDetailView from '../views/EvaluationRunDetailView.vue'
 import AgentView from '../views/AgentView.vue'
 import MainLayout from '../layouts/MainLayout.vue'
+import { isAuthenticated, restoreSession } from '../utils/authSession'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -66,14 +67,19 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
-  const token = localStorage.getItem('access_token')
+router.beforeEach(async (to) => {
+  // 刷新页面后内存令牌为空，先用 httpOnly Cookie 静默恢复会话
+  let authenticated = isAuthenticated()
 
-  if (to.meta.requiresAuth && !token) {
+  if (!authenticated) {
+    authenticated = await restoreSession()
+  }
+
+  if (to.meta.requiresAuth && !authenticated) {
     return '/login'
   }
 
-  if (to.path === '/login' && token) {
+  if (to.path === '/login' && authenticated) {
     return '/'
   }
 

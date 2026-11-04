@@ -8,16 +8,8 @@ from app.config.settings import settings
 from app.database.base import Base
 
 # 导入全部 ORM 模型，确保注册到 Base.metadata
-from app.models import (
-    User,
-    Conversation,
-    ChatMessage,
-    DocumentTask,
-    TaskOutbox,
-    EvaluationDataset,
-    EvaluationQuestion,
-    EvaluationRelevanceLabel,
-)
+# 用模块导入而非逐个列名，避免新增模型时 autogenerate 漏表
+import app.models  # noqa: F401
 
 config = context.config
 

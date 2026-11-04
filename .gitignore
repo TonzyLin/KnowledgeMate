@@ -29,6 +29,8 @@ frontend/.vite/
 .env
 .env.*
 !.env.example
+# 前端构建用的非敏感占位配置（只有同源相对路径，无密钥）
+!frontend/.env.production
 
 # Logs
 *.log

@@ -6,7 +6,8 @@ from app.config.settings import settings
 
 
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+# 保留常量名以兼容既有引用，实际有效期由配置集中管理
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 
 def create_access_token(user_id: str) -> str:

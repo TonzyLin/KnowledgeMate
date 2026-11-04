@@ -1,4 +1,5 @@
 import request from '../utils/request'
+import { logoutSession, setAccessToken } from '../utils/authSession'
 
 export interface AuthRequest {
   username: string
@@ -31,16 +32,21 @@ export async function register(
 }
 
 // 用户登录
+// 访问令牌只写入内存；刷新令牌由后端通过 httpOnly Cookie 下发
 export async function login(data: AuthRequest): Promise<TokenResponse> {
   const result = await request.post<TokenResponse>(
     '/auth/login',
     data,
   )
 
-  return result as unknown as TokenResponse
+  const response = result as unknown as TokenResponse
+
+  setAccessToken(response.access_token)
+
+  return response
 }
 
-// 用户退出登录
-export function logout() {
-  localStorage.removeItem('access_token')
+// 用户退出登录：撤销服务端刷新令牌并清理内存态
+export async function logout(): Promise<void> {
+  await logoutSession()
 }

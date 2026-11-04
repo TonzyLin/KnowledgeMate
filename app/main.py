@@ -12,6 +12,8 @@ from app.config.settings import settings
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging_config import setup_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.rate_limit import RateLimitMiddleware
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.database.engine import dispose_engine, get_engine
 
 
@@ -43,18 +45,33 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Trace ID 与访问日志
-app.add_middleware(RequestContextMiddleware)
+# 中间件注册顺序：先 add 的在最内层。
+# 由外到内 = RequestContext → SecurityHeaders → CORS → RateLimit → 路由。
+# 这样限流返回的 429 也会带上 CORS 头、安全头与 X-Request-ID。
+app.add_middleware(RateLimitMiddleware)
 
-# 允许前端跨域访问，生产环境通过 CORS_ORIGINS 配置
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["X-Request-ID"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "X-Request-ID",
+    ],
+    expose_headers=[
+        "X-Request-ID",
+        "Content-Disposition",
+        "Retry-After",
+    ],
 )
+
+app.add_middleware(SecurityHeadersMiddleware)
+
+# 最外层：保证所有响应（含 CORS 预检与 429）都有 Trace ID
+app.add_middleware(RequestContextMiddleware)
 
 # 统一异常响应格式
 register_exception_handlers(app)

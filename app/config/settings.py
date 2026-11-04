@@ -1,5 +1,20 @@
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# 明显不安全的密钥片段：生产环境命中即拒绝启动
+_WEAK_SECRET_MARKERS = (
+    "change",
+    "changeme",
+    "dev",
+    "test",
+    "example",
+    "secret",
+    "password",
+    "123456",
+)
+
+_VALID_ENVS = {"development", "staging", "production", "test"}
 
 
 class Settings(BaseSettings):
@@ -22,8 +37,21 @@ class Settings(BaseSettings):
     db_pool_recycle: int = 1800
     db_pool_timeout: int = 30
 
-    # JWT
+    # JWT / 会话
     jwt_secret_key: str = Field(min_length=32)
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
+    refresh_cookie_name: str = "km_refresh"
+    # None = 跟随运行环境（production 自动开启 Secure）
+    refresh_cookie_secure: bool | None = None
+
+    # 安全加固
+    rate_limit_enabled: bool = True
+    rate_limit_login_per_minute: int = 10
+    rate_limit_register_per_minute: int = 5
+    rate_limit_upload_per_minute: int = 30
+    # 仅在部署于可信反向代理之后才开启，否则 X-Forwarded-For 可被伪造
+    trust_proxy_headers: bool = False
 
     # DashScope
     dashscope_api_key: str
@@ -112,6 +140,72 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.strip().lower() == "production"
+
+    @property
+    def cookie_secure(self) -> bool:
+        """刷新令牌 Cookie 是否需要 Secure（生产强制开启）。"""
+
+        if self.refresh_cookie_secure is not None:
+            return self.refresh_cookie_secure
+
+        return self.is_production
+
+    @model_validator(mode="after")
+    def validate_runtime_config(self) -> "Settings":
+        """
+        启动时集中校验配置，生产环境采用快速失败策略。
+
+        校验只依赖配置本身，不做 IO，避免 import 期阻塞。
+        """
+
+        env = self.app_env.strip().lower()
+
+        if env not in _VALID_ENVS:
+            raise ValueError(
+                f"APP_ENV 必须是 {sorted(_VALID_ENVS)} 之一，当前为 {env!r}"
+            )
+
+        if self.access_token_expire_minutes < 1:
+            raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES 必须大于 0")
+
+        if self.refresh_token_expire_days < 1:
+            raise ValueError("REFRESH_TOKEN_EXPIRE_DAYS 必须大于 0")
+
+        origins = self.cors_origin_list
+
+        if not origins:
+            raise ValueError("CORS_ORIGINS 至少配置一个来源")
+
+        if self.is_production:
+            if "*" in origins:
+                raise ValueError(
+                    "生产环境禁止 CORS 通配来源，请配置真实前端域名"
+                )
+
+            if any(
+                "localhost" in origin or "127.0.0.1" in origin
+                for origin in origins
+            ):
+                raise ValueError(
+                    "生产环境 CORS 不能指向 localhost / 127.0.0.1"
+                )
+
+            secret = self.jwt_secret_key.lower()
+
+            if any(marker in secret for marker in _WEAK_SECRET_MARKERS):
+                raise ValueError(
+                    "生产环境 JWT_SECRET_KEY 疑似弱密钥/示例值，请更换为随机值"
+                )
+
+            if "change_this_password" in self.database_async_url:
+                raise ValueError(
+                    "生产环境仍在使用示例数据库密码，请更换 DATABASE_*_URL"
+                )
+
+            if not self.dashscope_api_key.strip():
+                raise ValueError("生产环境必须配置 DASHSCOPE_API_KEY")
+
+        return self
 
 
 settings = Settings()

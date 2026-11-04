@@ -1,4 +1,7 @@
 import request from '../utils/request'
+import { API_BASE_URL } from '../utils/apiBase'
+import { authFetch } from '../utils/authFetch'
+import { redirectToLogin } from '../utils/authSession'
 
 export interface AgentToolInfo {
   name: string
@@ -55,23 +58,20 @@ export async function streamAgent(
   onEvent: (event: AgentEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const baseURL = import.meta.env.VITE_API_BASE_URL
-  const token = localStorage.getItem('access_token')
+  const baseURL = API_BASE_URL
 
-  const response = await fetch(`${baseURL}/agent/stream`, {
+  const response = await authFetch(`${baseURL}/agent/stream`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ question }),
     signal,
   })
 
   if (response.status === 401) {
-    localStorage.removeItem('access_token')
-    window.location.href = '/login'
+    redirectToLogin()
     throw new Error('登录状态已失效，请重新登录')
   }
 
