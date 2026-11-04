@@ -97,12 +97,18 @@ export interface DocumentChunksResponse {
   chunks: ChunkItem[]
 }
 
+export interface UploadLimits {
+  max_upload_size_mb: number
+  allowed_extensions: string[]
+}
+
 export interface DocumentStats {
   document_count: number
   chunk_count: number
   status_counts: Record<string, number>
   file_type_counts: Record<string, number>
   recent_uploads: DocumentItem[]
+  upload_limits?: UploadLimits
 }
 
 export interface DocumentVersion {

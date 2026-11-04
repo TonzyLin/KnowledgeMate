@@ -225,9 +225,46 @@ function chooseFile() {
 
 function handleFileChange(event: Event) {
   const target = event.target as HTMLInputElement
-  selectedFiles.value = Array.from(target.files || [])
+  const picked = Array.from(target.files || [])
+
   errorMessage.value = ''
   successMessage.value = ''
+
+  // 选择时立即预检大小 / 类型，超限文件直接剔除并提示，
+  // 避免用户点击上传后才收到服务端 413 却看不到原因。
+  const limits = stats.value?.upload_limits
+  const maxMb = limits?.max_upload_size_mb
+  const allowed = limits?.allowed_extensions
+
+  const accepted: File[] = []
+  const rejected: string[] = []
+
+  for (const file of picked) {
+    const extension = file.name.split('.').pop()?.toLowerCase() || ''
+
+    if (allowed && !allowed.includes(extension)) {
+      rejected.push(`${file.name}：不支持的类型 .${extension}`)
+      continue
+    }
+
+    if (maxMb && file.size > maxMb * 1024 * 1024) {
+      rejected.push(
+        `${file.name}：超过 ${maxMb} MB 上限（${(file.size / 1024 / 1024).toFixed(1)} MB）`,
+      )
+      continue
+    }
+
+    accepted.push(file)
+  }
+
+  if (rejected.length) {
+    errorMessage.value = `以下文件未通过预检：${rejected.join('；')}`
+  }
+
+  selectedFiles.value = accepted
+
+  // 允许重复选择同一文件：清空 input 的值
+  target.value = ''
 }
 
 async function handleUpload() {
@@ -770,6 +807,15 @@ function getStatusLabel(status?: string | null) {
       </header>
 
       <section class="content">
+        <!-- 全局操作反馈：任何失败的接口调用都必须可见，不再静默吞掉 -->
+        <div v-if="errorMessage" class="alert alert-error" role="alert">
+          {{ errorMessage }}
+        </div>
+
+        <div v-if="successMessage" class="alert alert-success">
+          {{ successMessage }}
+        </div>
+
         <div class="stats-row">
           <div class="stat-card">
             <div class="stat-label">文档总数</div>
@@ -859,6 +905,14 @@ function getStatusLabel(status?: string | null) {
           <p class="upload-hint">
             支持 PDF、Word（.docx）、TXT、Markdown；每次可选择一个或多个文件。实际可上传类型及大小限制以服务端校验为准。
           </p>
+
+          <div v-if="errorMessage" class="alert alert-error" role="alert">
+            {{ errorMessage }}
+          </div>
+
+          <div v-if="successMessage" class="alert alert-success">
+            {{ successMessage }}
+          </div>
 
           <div v-if="taskMessage" class="task-message">
             {{ taskMessage }}
@@ -1782,6 +1836,32 @@ h2 {
   color: #1d4ed8;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+/*
+ * 全局操作反馈横幅：
+ * errorMessage 以前从未在模板中渲染，所有接口失败对用户都表现为
+ * 「点了没反应」。现在错误固定醒目展示。
+ */
+.alert {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.alert-error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.alert-success {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
 }
 
 /* 搜索工具栏 */

@@ -164,7 +164,8 @@ python -m app.tasks.outbox_dispatcher
 | 接口返回 422 `file: Field required` | 同上，后端没收到 multipart 文件字段 | 同上 |
 | 返回 202 但一直「待处理」 | worker 或 outbox 投递器未启动 | 启动上述两个进程 |
 | 返回 400「不支持的文件类型」 | 仅支持 pdf / docx / txt / md / markdown | 转换格式后重传（旧版 `.doc` 不受支持） |
-| 返回 413 | 超过 `MAX_UPLOAD_SIZE_MB`（默认 20） | 调整配置或压缩文件 |
+| 返回 413 | 超过 `MAX_UPLOAD_SIZE_MB`（当前默认 100） | 调整配置；同步调大 `frontend/nginx.conf` 的 `client_max_body_size` |
+| 选择文件后立刻出现红色「未通过预检」 | 前端按 stats 接口下发的上限/类型预检 | 换合规文件，或调大 `MAX_UPLOAD_SIZE_MB` 后重启 API |
 | 批量上传只有第 1 个成功，其余报 `Event loop is closed` / `'NoneType' object has no attribute 'send'` | 每个 Celery 任务新建事件循环，却复用全局连接池与 HTTP 客户端 | 已改为 `app/tasks/worker_loop.py` 复用常驻循环；确认 worker 已重启 |
 | 报 `batch size is invalid, it should not be larger than 20` | embedding 单次请求条数超过 DashScope 上限 | 已设 `chunk_size=10`；确认 worker 已重启 |
 | 上传同一份文件被判失败 | 历史实现把 duplicate 当失败 | 已改为成功并指向已有文档 |

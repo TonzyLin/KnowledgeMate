@@ -133,7 +133,19 @@ def validate_upload(file: UploadFile) -> tuple[str, int]:
             ),
         )
 
+    # Content-Length 预检：超限立即拒绝，避免读完整个大文件才发现
+    declared_size = getattr(file, "size", None)
+
     max_bytes = max(1, settings.max_upload_size_mb) * 1024 * 1024
+
+    if declared_size and declared_size > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"文件超过大小上限：{settings.max_upload_size_mb} MB"
+                f"（当前 {declared_size / 1024 / 1024:.1f} MB）"
+            ),
+        )
 
     return original_filename, max_bytes
 
@@ -463,6 +475,11 @@ async def get_documents_statistics(
         "status_counts": status_counts,
         "file_type_counts": file_type_counts,
         "recent_uploads": recent_uploads[:5],
+        # 供前端在选择文件时做大小 / 类型预检
+        "upload_limits": {
+            "max_upload_size_mb": settings.max_upload_size_mb,
+            "allowed_extensions": sorted(ALLOWED_EXTENSIONS),
+        },
     }
 
 
