@@ -1,0 +1,34 @@
+# 运行时上传文件与本地数据（不入库）
+storage/
+data/
+.pytest_cache/
+celerybeat-schedule*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE
+.idea/
+.vscode/
+
+# Tooling
+.workbuddy/
+
+# Environment（仅提交模板；真实配置与所有变体一律忽略）
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log

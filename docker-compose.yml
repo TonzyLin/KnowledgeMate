@@ -1,0 +1,162 @@
+# KnowledgeMate 完整服务编排
+#
+# 启动顺序：postgres/redis（健康）→ api → worker/beat/dispatcher → frontend
+# 首次部署需先执行数据库迁移：
+#   docker compose run --rm migrate
+
+name: knowledgemate
+
+# 后端服务共用的连接配置（覆盖 .env 中的 localhost 地址）
+x-backend-env: &backend-env
+  APP_ENV: production
+  DATABASE_ASYNC_URL: postgresql+asyncpg://${POSTGRES_USER:-knowledge_user}:${POSTGRES_PASSWORD:-change_this_password}@postgres:5432/${POSTGRES_DB:-knowledgemate}
+  DATABASE_SYNC_URL: postgresql://${POSTGRES_USER:-knowledge_user}:${POSTGRES_PASSWORD:-change_this_password}@postgres:5432/${POSTGRES_DB:-knowledgemate}
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-backend-service: &backend-service
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: knowledgemate-backend:latest
+  restart: unless-stopped
+  env_file:
+    - .env
+  environment: *backend-env
+  volumes:
+    # 上传文件需要被 api、worker、dispatcher 共享
+    - storage_data:/app/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: knowledgemate-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-knowledge_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+      POSTGRES_DB: ${POSTGRES_DB:-knowledgemate}
+
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-knowledge_user} -d ${POSTGRES_DB:-knowledgemate}
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    container_name: knowledgemate-redis
+    restart: unless-stopped
+
+    command: ["redis-server", "--appendonly", "yes"]
+
+    ports:
+      - "127.0.0.1:6379:6379"
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    <<: *backend-service
+    container_name: knowledgemate-api
+
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --proxy-headers
+
+    ports:
+      - "8000:8000"
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *backend-service
+    container_name: knowledgemate-worker
+
+    command:
+      - celery
+      - -A
+      - app.tasks.celery_app.celery_app
+      - worker
+      - --loglevel=info
+      - --concurrency=2
+
+  beat:
+    <<: *backend-service
+    container_name: knowledgemate-beat
+
+    command:
+      - celery
+      - -A
+      - app.tasks.celery_app.celery_app
+      - beat
+      - --loglevel=info
+
+  dispatcher:
+    <<: *backend-service
+    container_name: knowledgemate-dispatcher
+
+    # Transactional Outbox 投递进程：轮询 pending 消息并投递到 Celery
+    command: ["python", "-m", "app.tasks.outbox_dispatcher"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    image: knowledgemate-frontend:latest
+    container_name: knowledgemate-frontend
+    restart: unless-stopped
+
+    ports:
+      - "8080:80"
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # 一次性迁移任务：docker compose run --rm migrate
+  migrate:
+    <<: *backend-service
+    container_name: knowledgemate-migrate
+    profiles: ["tools"]
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+
+volumes:
+  postgres_data:
+  redis_data:
+  storage_data:
