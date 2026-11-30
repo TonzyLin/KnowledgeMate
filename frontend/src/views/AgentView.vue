@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { getAgentTools, streamAgent } from '../api/agent'
 import type { AgentEvent, AgentStep, AgentToolInfo } from '../api/agent'
@@ -252,7 +253,7 @@ function handleKeydown(event: KeyboardEvent) {
   <div class="agent-page">
     <header class="agent-header">
       <div class="topbar-left">
-        <span class="header-icon">🤖</span>
+        <span class="header-icon"><AppIcon name="bot" :size="20" /></span>
         <div>
           <h1>智能助手</h1>
           <p>
@@ -305,7 +306,7 @@ function handleKeydown(event: KeyboardEvent) {
 
       <section class="run-panel">
         <div v-if="state === 'idle'" class="placeholder">
-          <div class="placeholder-icon">🤖</div>
+          <div class="placeholder-icon"><AppIcon name="bot" :size="30" /></div>
           <h2>描述你想了解的内容</h2>
           <p>助手会先规划步骤，再选择合适工具检索你的知识库。</p>
 
@@ -446,18 +447,12 @@ function handleKeydown(event: KeyboardEvent) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(
-      900px 420px at 85% -10%,
-      rgba(99, 102, 241, 0.07),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
 }
 
 .agent-header {
   flex-shrink: 0;
-  min-height: 72px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -488,12 +483,12 @@ function handleKeydown(event: KeyboardEvent) {
   line-height: 1;
 }
 
-.agent-header h1 {
+.agent-header h1{
   margin: 0 0 4px;
-  font-size: 18px;
+  font-size: 20px;
   color: var(--color-text-strong);
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .agent-header p {
@@ -559,9 +554,9 @@ function handleKeydown(event: KeyboardEvent) {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border-radius: 20px;
-  background: #eef2ff;
-  color: #4338ca;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1e3a8a;
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -572,8 +567,8 @@ function handleKeydown(event: KeyboardEvent) {
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: #c7d2fe;
-  color: #3730a3;
+  background: #bfdbfe;
+  color: #1e3a8a;
 }
 
 .tool-empty {
@@ -662,16 +657,16 @@ function handleKeydown(event: KeyboardEvent) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #cbd5e1;
+  background: #d1d5db;
 }
 
 .status-dot.pending {
-  background: #6366f1;
+  background: #1e40af;
   animation: pulse 1.2s infinite;
 }
 
 .status-dot.success {
-  background: #16a34a;
+  background: #10b981;
 }
 
 .status-dot.failed {
@@ -690,7 +685,7 @@ function handleKeydown(event: KeyboardEvent) {
 
 .status-tag {
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: 999px;
   background: #fef3c7;
   color: #b45309;
   font-size: 11px;
@@ -735,15 +730,15 @@ function handleKeydown(event: KeyboardEvent) {
 
 .step-tool {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #4338ca;
+  color: #1e3a8a;
   font-weight: 600;
 }
 
 .step-status {
   padding: 1px 7px;
-  border-radius: 20px;
-  background: #e0e7ff;
-  color: #4338ca;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e3a8a;
   font-size: 11px;
 }
 
@@ -817,7 +812,7 @@ function handleKeydown(event: KeyboardEvent) {
 .reset-button {
   margin-top: 14px;
   padding: 8px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
   color: #475569;
@@ -852,7 +847,9 @@ function handleKeydown(event: KeyboardEvent) {
 .composer-input:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .composer-actions {
@@ -890,7 +887,7 @@ function handleKeydown(event: KeyboardEvent) {
   padding: 9px 22px;
   border: 0;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-size: 13px;
   font-weight: 600;

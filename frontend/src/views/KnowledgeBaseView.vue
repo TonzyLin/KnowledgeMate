@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   backfillDocumentMetadata,
@@ -795,7 +796,7 @@ function getStatusLabel(status?: string | null) {
     <main class="main-panel">
       <header class="topbar">
         <div class="topbar-left">
-          <span class="header-icon">📚</span>
+          <span class="header-icon"><AppIcon name="library" :size="20" /></span>
           <div>
             <div class="page-title">知识库管理</div>
             <div class="page-subtitle">
@@ -1575,13 +1576,7 @@ function getStatusLabel(status?: string | null) {
   width: 100%;
   height: 100%;
   min-height: 100%;
-  background:
-    radial-gradient(
-      1000px 480px at 85% -10%,
-      rgba(99, 102, 241, 0.07),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
   color: var(--color-slate-800);
 }
 
@@ -1610,7 +1605,7 @@ function getStatusLabel(status?: string | null) {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #6366f1;
+  background: #1e40af;
   color: white;
 }
 
@@ -1621,7 +1616,7 @@ function getStatusLabel(status?: string | null) {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #cbd5e1;
+  color: #d1d5db;
   text-align: left;
   cursor: pointer;
 }
@@ -1632,7 +1627,7 @@ function getStatusLabel(status?: string | null) {
 
 .nav-button:hover,
 .nav-button.active {
-  background: #312e81;
+  background: #172554;
   color: white;
 }
 
@@ -1651,7 +1646,7 @@ function getStatusLabel(status?: string | null) {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #4f46e5;
+  background: #1e40af;
   color: white;
 }
 
@@ -1665,14 +1660,14 @@ function getStatusLabel(status?: string | null) {
 
 .user-status {
   margin-top: 3px;
-  color: #9ca3af;
+  color: #94a3b8;
   font-size: 11px;
 }
 
 .logout-button {
   border: 0;
   background: transparent;
-  color: #9ca3af;
+  color: #94a3b8;
   cursor: pointer;
 }
 
@@ -1689,7 +1684,7 @@ function getStatusLabel(status?: string | null) {
 }
 
 .topbar {
-  min-height: 72px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1720,17 +1715,17 @@ function getStatusLabel(status?: string | null) {
   line-height: 1;
 }
 
-.page-title {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+.page-title{
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
 .page-subtitle {
   margin-top: 4px;
   color: var(--color-text-subtle);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .content {
@@ -1857,7 +1852,7 @@ h2 {
   padding: 10px 22px;
   border: 0;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
   box-shadow: var(--shadow-primary-sm);
@@ -1891,7 +1886,7 @@ h2 {
   padding: 10px 12px;
   border-radius: 8px;
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #1e3a8a;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -1949,7 +1944,9 @@ h2 {
 
 .search-input:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .filter-hint {
@@ -1969,8 +1966,8 @@ h2 {
 }
 
 .status-success {
-  background: #dcfce7;
-  color: #15803d;
+  background: #d1fae5;
+  color: #047857;
 }
 
 .status-failure {
@@ -1985,7 +1982,7 @@ h2 {
 
 .status-processing {
   background: #dbeafe;
-  color: #1d4ed8;
+  color: #1e3a8a;
 }
 
 .status-retrying {
@@ -2089,15 +2086,15 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 13px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: white;
   font-size: 13px;
 }
 
 .version-item.current {
-  border-color: #a5b4fc;
-  background: #eef2ff;
+  border-color: #93c5fd;
+  background: #eff6ff;
 }
 
 .version-meta {
@@ -2107,7 +2104,7 @@ h2 {
 }
 
 .version-current {
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 11px;
   font-weight: 700;
 }
@@ -2128,7 +2125,7 @@ h2 {
 
 .chunk-item {
   padding: 12px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: white;
 }
@@ -2142,7 +2139,7 @@ h2 {
 }
 
 .chunk-index {
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 11px;
   font-weight: 700;
 }
@@ -2174,8 +2171,8 @@ h2 {
 }
 
 .success-banner {
-  background: #f0fdf4;
-  color: #15803d;
+  background: #ecfdf5;
+  color: #047857;
 }
 
 .error-banner {
@@ -2247,7 +2244,7 @@ td {
 .detail-button,
 .delete-button {
   padding: 6px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 6px;
   background: white;
   color: #475569;
@@ -2267,10 +2264,10 @@ td {
 .file-button,
 .backfill-button {
   padding: 6px 12px;
-  border: 1px solid #c7d2fe;
+  border: 1px solid #bfdbfe;
   border-radius: 6px;
-  background: #eef2ff;
-  color: #4338ca;
+  background: #eff6ff;
+  color: #1e3a8a;
   cursor: pointer;
 }
 
@@ -2318,7 +2315,7 @@ td {
 
 .empty-icon {
   font-size: 34px;
-  color: #c7d2fe;
+  color: #bfdbfe;
 }
 
 .empty-state h3 {
@@ -2343,7 +2340,7 @@ td {
 
 .pagination button {
   padding: 7px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 6px;
   background: white;
   color: #475569;
@@ -2488,13 +2485,13 @@ td {
 .operation-controls input {
   width: 150px;
   padding: 9px 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #d1d5db;
   border-radius: 7px;
   outline: none;
 }
 
 .operation-controls input:focus {
-  border-color: #818cf8;
+  border-color: #3b82f6;
 }
 
 .operation-button,
@@ -2502,7 +2499,7 @@ td {
   padding: 9px 16px;
   border: 0;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
   box-shadow: var(--shadow-primary-sm);
@@ -2515,8 +2512,8 @@ td {
 }
 
 .danger-button {
-  background: linear-gradient(135deg, #ef4444, #dc2626);
-  box-shadow: 0 6px 16px -6px rgba(220, 38, 38, 0.45);
+  background: #dc2626;
+  box-shadow: var(--shadow-xs);
 }
 
 .operation-button:disabled,

@@ -3,6 +3,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { logout } from '../api/auth'
+import AppIcon from './AppIcon.vue'
+import type { IconName } from './AppIcon.vue'
 
 defineProps<{
   open?: boolean
@@ -18,22 +20,22 @@ const router = useRouter()
 
 interface NavItem {
   path: string
-  icon: string
+  icon: IconName
   label: string
 }
 
 /** 顶级常驻导航 */
 const navItems: NavItem[] = [
-  { path: '/', icon: '💬', label: '智能问答' },
-  { path: '/agent', icon: '🤖', label: '智能助手' },
-  { path: '/knowledge', icon: '📚', label: '知识库管理' },
+  { path: '/', icon: 'chat', label: '智能问答' },
+  { path: '/agent', icon: 'bot', label: '智能助手' },
+  { path: '/knowledge', icon: 'library', label: '知识库管理' },
 ]
 
 /** 「实验与测试」分组下的二级目录 */
 const labChildren: NavItem[] = [
-  { path: '/retrieval', icon: '🔍', label: '检索实验室' },
-  { path: '/evaluation', icon: '📊', label: 'RAG 评估' },
-  { path: '/evaluation/analytics', icon: '📈', label: '实验分析' },
+  { path: '/retrieval', icon: 'search', label: '检索实验室' },
+  { path: '/evaluation', icon: 'chart-bar', label: 'RAG 评估' },
+  { path: '/evaluation/analytics', icon: 'chart-line', label: '实验分析' },
 ]
 
 /** 当前路由是否属于实验与测试分组 */
@@ -108,7 +110,7 @@ async function handleLogout() {
         :class="{ active: isActive(item.path) }"
         @click="handleNavigate(item.path)"
       >
-        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-icon"><AppIcon :name="item.icon" :size="17" /></span>
         <span class="nav-text">{{ item.label }}</span>
       </button>
 
@@ -120,7 +122,7 @@ async function handleLogout() {
           :class="{ 'group-active': isLabSection(route.path) }"
           @click="toggleLab"
         >
-          <span class="nav-icon">🧪</span>
+          <span class="nav-icon"><AppIcon name="flask" :size="17" /></span>
           <span class="nav-text">实验与测试</span>
           <svg
             class="chevron"
@@ -148,7 +150,7 @@ async function handleLogout() {
             :class="{ active: isActive(child.path) }"
             @click="handleNavigate(child.path)"
           >
-            <span class="nav-icon">{{ child.icon }}</span>
+            <span class="nav-icon"><AppIcon :name="child.icon" :size="16" /></span>
             <span class="nav-text">{{ child.label }}</span>
           </button>
         </div>
@@ -170,73 +172,68 @@ async function handleLogout() {
         title="退出登录"
         @click="handleLogout"
       >
-        ↪
+        <AppIcon name="logout" :size="16" />
       </button>
     </div>
   </aside>
 </template>
 
 <style scoped>
+/* 浅色侧边栏：与内容区同属浅色体系，靠 1px 描边区分层级 */
 .app-nav {
   position: relative;
-  width: 250px;
-  min-width: 250px;
+  width: 248px;
+  min-width: 248px;
   height: 100%;
   display: flex;
   flex-direction: column;
   padding: 24px 16px 16px;
-  background:
-    radial-gradient(
-      420px 240px at -20% 0%,
-      rgba(99, 102, 241, 0.18),
-      transparent 65%
-    ),
-    var(--sidebar-bg);
-  color: #e5e7eb;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  color: var(--color-slate-700);
   box-sizing: border-box;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   padding: 0 8px;
   font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  margin-bottom: 34px;
-  color: #fff;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 32px;
+  color: var(--color-slate-900);
 }
 
+/* 品牌图标：实色企业蓝，不用渐变 */
 .brand-icon {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #818cf8 0%, #6366f1 45%, #4f46e5 100%);
+  border-radius: 10px;
+  background: var(--color-primary);
   color: #fff;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
-  box-shadow:
-    0 6px 16px -4px rgba(99, 102, 241, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: var(--shadow-xs);
 }
 
 .nav-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   overflow-y: auto;
 }
 
 .nav-label {
   padding: 0 12px;
   margin-bottom: 8px;
-  color: var(--sidebar-text-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .nav-item {
@@ -245,7 +242,7 @@ async function handleLogout() {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -259,29 +256,27 @@ async function handleLogout() {
 }
 
 .nav-item:hover {
-  background: rgba(148, 163, 184, 0.1);
-  color: #fff;
+  background: var(--color-slate-100);
+  color: var(--color-slate-900);
 }
 
+/* 激活项：浅蓝底 + 企业蓝文字，左侧 3px 实色指示条 */
 .nav-item.active {
   background: var(--sidebar-active);
-  color: #fff;
+  color: var(--color-primary);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* 激活项左侧的指示条 */
 .nav-item.active::before {
   content: '';
   position: absolute;
-  left: -4px;
+  left: 0;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
   height: 18px;
   border-radius: var(--radius-full);
-  background: linear-gradient(180deg, #818cf8, #6366f1);
-  box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
+  background: var(--color-primary);
 }
 
 /* ===== 实验与测试折叠分组 ===== */
@@ -298,7 +293,7 @@ async function handleLogout() {
   flex-shrink: 0;
   width: 16px;
   height: 16px;
-  color: var(--sidebar-text-muted);
+  color: var(--color-text-subtle);
   transition: transform var(--transition-fast);
 }
 
@@ -307,25 +302,25 @@ async function handleLogout() {
 }
 
 .group-toggle.group-active {
-  color: #fff;
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
-/* 二级目录：左侧竖线表达层级，整体缩进 */
+/* 二级目录：左侧竖线表达层级 */
 .sub-menu {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 4px 0 2px 22px;
   padding-left: 12px;
-  border-left: 1px solid var(--sidebar-border);
+  border-left: 1px solid var(--color-slate-200);
 }
 
-/* 二级菜单项：更小字号、弱化颜色，激活时高亮 */
 .nav-item.sub-item {
   gap: 10px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   font-size: 13px;
-  color: var(--sidebar-text-muted);
+  color: var(--color-slate-500);
 }
 
 .nav-item.sub-item .nav-icon {
@@ -334,15 +329,14 @@ async function handleLogout() {
 }
 
 .nav-item.sub-item:hover {
-  color: #fff;
+  color: var(--color-slate-900);
 }
 
 .nav-item.sub-item.active {
-  color: #fff;
+  color: var(--color-primary);
   font-weight: 600;
 }
 
-/* 二级项不重复显示左侧发光指示条（已有竖线层级），用背景高亮即可 */
 .nav-item.sub-item.active::before {
   display: none;
 }
@@ -350,9 +344,9 @@ async function handleLogout() {
 .nav-icon {
   width: 22px;
   flex-shrink: 0;
-  text-align: center;
-  font-size: 15px;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  color: currentColor;
 }
 
 .nav-text {
@@ -378,11 +372,10 @@ async function handleLogout() {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
-  box-shadow: 0 4px 12px -3px rgba(79, 70, 229, 0.5);
 }
 
 .user-info {
@@ -393,16 +386,16 @@ async function handleLogout() {
 .user-name {
   font-size: 13px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--color-slate-900);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .user-role {
-  margin-top: 3px;
-  color: var(--sidebar-text-muted);
-  font-size: 11px;
+  margin-top: 2px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
 }
 
 .logout-button {
@@ -413,7 +406,7 @@ async function handleLogout() {
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--sidebar-text-muted);
+  color: var(--color-text-subtle);
   font-size: 18px;
   line-height: 1;
   transition:
@@ -422,11 +415,11 @@ async function handleLogout() {
 }
 
 .logout-button:hover {
-  background: rgba(220, 38, 38, 0.18);
-  color: #fca5a5;
+  background: var(--color-danger-50);
+  color: var(--color-danger-600);
 }
 
-/* 移动端抽屉：默认隐藏，open 时滑入 */
+/* 移动端抽屉 */
 @media (max-width: 900px) {
   .app-nav {
     position: fixed;
@@ -434,8 +427,8 @@ async function handleLogout() {
     left: 0;
     z-index: 200;
     transform: translateX(-100%);
-    transition: transform 0.28s var(--ease-out);
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s var(--ease-out);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   }
 
   .app-nav.open {

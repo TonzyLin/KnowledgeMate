@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { ref, computed } from 'vue'
 import {
   debugRetrieval,
@@ -91,7 +92,7 @@ function clearResults() {
   <div class="retrieval-page">
     <header class="page-header">
       <div class="topbar-left">
-        <span class="header-icon">🔍</span>
+        <span class="header-icon"><AppIcon name="search" :size="20" /></span>
         <div>
           <h1>检索实验室</h1>
           <p>调试 KnowledgeMate 的混合检索与 Reranker 排序效果</p>
@@ -286,7 +287,7 @@ function clearResults() {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #f6f8fc;
+  background: #f8fafc;
   color: var(--color-slate-800);
   box-sizing: border-box;
 }
@@ -294,7 +295,7 @@ function clearResults() {
 /* 统一固定横栏 */
 .page-header {
   flex-shrink: 0;
-  min-height: 72px;
+  min-height: 64px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -325,11 +326,11 @@ function clearResults() {
   line-height: 1;
 }
 
-.page-header h1 {
+.page-header h1{
   margin: 0 0 4px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
@@ -346,13 +347,7 @@ function clearResults() {
   min-height: 0;
   overflow-y: auto;
   padding: 28px 32px 32px;
-  background:
-    radial-gradient(
-      900px 420px at 85% -10%,
-      rgba(99, 102, 241, 0.06),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
 }
 
 .status {
@@ -412,7 +407,9 @@ textarea:hover,
 textarea:focus,
 .parameter input:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 textarea {
@@ -446,7 +443,7 @@ button:disabled {
 }
 
 .primary-button {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
   box-shadow: var(--shadow-primary-sm);
@@ -474,7 +471,7 @@ button:disabled {
 }
 
 .shortcut {
-  color: #9ca3af;
+  color: #94a3b8;
   font-size: 12px;
   margin-bottom: 0;
 }
@@ -539,7 +536,7 @@ button:disabled {
 }
 
 .results-header > span {
-  color: #6b7280;
+  color: #64748b;
   font-size: 13px;
 }
 
@@ -559,7 +556,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #6b7280;
+  color: #64748b;
   font-size: 13px;
 }
 
@@ -602,7 +599,7 @@ button:disabled {
 
 .scores span {
   display: block;
-  color: #6b7280;
+  color: #64748b;
   font-size: 12px;
   margin-bottom: 8px;
 }
@@ -648,7 +645,7 @@ button:disabled {
 .empty-state {
   padding: 40px 16px;
   text-align: center;
-  color: #9ca3af;
+  color: #94a3b8;
 }
 
 @media (max-width: 768px) {

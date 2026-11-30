@@ -45,13 +45,7 @@ function closeMobile() {
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background:
-    radial-gradient(
-      1200px 600px at 85% -10%,
-      rgba(99, 102, 241, 0.06),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
   color: var(--color-slate-800);
 }
 

@@ -1,0 +1,161 @@
+/* ============================================================
+   全局交互一致性（企业简洁风）
+   - 主行动按钮：hover 上浮 2px + 阴影升级，active 缩放 0.98
+   - 焦点环：2px 环 + 2px offset（见 style.css 的 :focus-visible）
+   说明：各视图按钮样式写在 scoped 中，这里用「重复类名」提升
+   优先级到 scoped 之上，只补齐位移与阴影，不覆盖各自的配色。
+   ============================================================ */
+
+button.primary-button.primary-button,
+button.upload-button.upload-button,
+button.send-button.send-button,
+button.run-button.run-button,
+button.export-button.export-button,
+button.submit-button.submit-button,
+button.retry-button.retry-button {
+  transition:
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out,
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out,
+    opacity 0.15s ease-out;
+}
+
+button.primary-button.primary-button:hover:not(:disabled),
+button.upload-button.upload-button:hover:not(:disabled),
+button.send-button.send-button:hover:not(:disabled),
+button.run-button.run-button:hover:not(:disabled),
+button.export-button.export-button:hover:not(:disabled),
+button.submit-button.submit-button:hover:not(:disabled),
+button.retry-button.retry-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+button.primary-button.primary-button:active:not(:disabled),
+button.upload-button.upload-button:active:not(:disabled),
+button.send-button.send-button:active:not(:disabled),
+button.run-button.run-button:active:not(:disabled),
+button.export-button.export-button:active:not(:disabled),
+button.submit-button.submit-button:active:not(:disabled),
+button.retry-button.retry-button:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--shadow-xs);
+}
+
+/* 次要按钮同样提供按压反馈，但不做上浮（避免表格工具栏抖动） */
+button.secondary-button.secondary-button,
+button.refresh-button.refresh-button,
+button.choose-button.choose-button,
+button.back-button.back-button {
+  transition:
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out,
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+button.secondary-button.secondary-button:active:not(:disabled),
+button.refresh-button.refresh-button:active:not(:disabled),
+button.choose-button.choose-button:active:not(:disabled),
+button.back-button.back-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* 图标按钮：hover 底色反馈 + 按压，不做位移 */
+button.icon-button.icon-button,
+button.text-button.text-button,
+button.logout-button.logout-button,
+button.action-button.action-button {
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out,
+    transform 0.15s ease-out;
+}
+
+button.icon-button.icon-button:active:not(:disabled),
+button.text-button.text-button:active:not(:disabled),
+button.action-button.action-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* ---------- 图标容器：统一为浅蓝圆角块（Feature Card 规范） ---------- */
+span.header-icon.header-icon,
+div.header-icon.header-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+}
+
+.intro-icon.intro-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.dataset-icon.dataset-icon,
+.run-icon.run-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+}
+
+.empty-icon.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--color-slate-100);
+  color: var(--color-text-subtle);
+}
+
+/* 图标不拦截点击（父级按钮负责交互） */
+.icon-button svg,
+.action-button svg,
+.logout-button svg {
+  pointer-events: none;
+}
+
+/* ---------- 按钮文字不换行（窄屏更明显） ---------- */
+button.primary-button.primary-button,
+button.secondary-button.secondary-button,
+button.refresh-button.refresh-button,
+button.export-button.export-button,
+button.back-button.back-button,
+button.upload-button.upload-button,
+button.send-button.send-button,
+button.retry-button.retry-button,
+button.choose-button.choose-button {
+  white-space: nowrap;
+}
+
+/* ---------- 窄屏：顶栏与状态区留白收紧，避免挤压换行 ---------- */
+@media (max-width: 900px) {
+  div.topbar.topbar,
+  header.topbar.topbar,
+  .page-header.page-header,
+  .agent-header.agent-header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .status-indicator.status-indicator {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}

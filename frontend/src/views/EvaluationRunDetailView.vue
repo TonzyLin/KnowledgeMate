@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -509,7 +510,7 @@ onMounted(loadData)
         <button class="back-button" @click="backToAnalytics">
           ← 返回实验分析
         </button>
-        <span class="header-icon">📈</span>
+        <span class="header-icon"><AppIcon name="chart-line" :size="20" /></span>
         <div class="title-text">
           <h1>逐题评估详情</h1>
           <p>分析每道问题的检索命中、重排效果和失败原因</p>
@@ -1115,7 +1116,7 @@ onMounted(loadData)
 }
 
 .page-header {
-  min-height: 72px;
+  min-height: 64px;
   margin: -28px -28px 24px;
   padding: 12px 32px;
   /* 窄屏空间不足时换行，保证标题与按钮不被挤压；宽屏仍为单行 */
@@ -1157,11 +1158,11 @@ onMounted(loadData)
   min-width: 0;
 }
 
-.page-header h1 {
+.page-header h1{
   margin: 0 0 3px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
@@ -1173,7 +1174,7 @@ onMounted(loadData)
 
 .section-heading p {
   margin: 0;
-  color: #6b7280;
+  color: #64748b;
   font-size: 13px;
 }
 
@@ -1195,7 +1196,7 @@ onMounted(loadData)
 }
 
 .refresh-button {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   border-color: transparent;
   color: #fff;
   box-shadow: var(--shadow-primary-sm);
@@ -1270,7 +1271,7 @@ button:disabled {
 .info-label,
 .overview-card span {
   display: block;
-  color: #6b7280;
+  color: #64748b;
   font-size: 12px;
   margin-bottom: 8px;
 }
@@ -1404,7 +1405,7 @@ button:disabled {
 
 .filter-tabs button.active {
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   border-color: transparent;
   box-shadow: var(--shadow-primary-sm);
 }
@@ -1449,7 +1450,7 @@ button:disabled {
 
 .question-item small,
 .label-item small {
-  color: #9ca3af;
+  color: #94a3b8;
 }
 
 .question-item-top {
@@ -1467,8 +1468,8 @@ button:disabled {
 
 .success,
 .grade-high {
-  background: #dcfce7;
-  color: #15803d;
+  background: #d1fae5;
+  color: #047857;
 }
 
 .danger,
@@ -1485,12 +1486,12 @@ button:disabled {
 
 .grade-medium {
   background: #dbeafe;
-  color: #1d4ed8;
+  color: #1e3a8a;
 }
 
 .question-content {
   padding: 16px;
-  background: #f9fafb;
+  background: #f8fafc;
   border-radius: 8px;
   line-height: 1.8;
   white-space: pre-wrap;
@@ -1551,7 +1552,7 @@ button:disabled {
 }
 
 .finding-success {
-  background: #f0fdf4;
+  background: #ecfdf5;
   color: #166534;
 }
 
@@ -1597,7 +1598,7 @@ button:disabled {
 }
 
 .diagnostic-success {
-  background: #f0fdf4;
+  background: #ecfdf5;
   color: #166534;
 }
 
@@ -1641,21 +1642,21 @@ button:disabled {
 }
 
 .score {
-  color: #2563eb;
+  color: #1e40af;
   font-weight: 600;
 }
 
 .result-meta,
 .result-scores {
   margin-top: 10px;
-  color: #6b7280;
+  color: #64748b;
   font-size: 12px;
 }
 
 .result-content {
   margin: 12px 0 0;
   padding: 12px;
-  background: #f9fafb;
+  background: #f8fafc;
   border-radius: 7px;
   font-size: 13px;
   line-height: 1.7;
@@ -1667,7 +1668,7 @@ button:disabled {
 
 .empty-tip,
 .empty-detail {
-  color: #9ca3af;
+  color: #94a3b8;
   text-align: center;
   padding: 24px 10px;
   font-size: 13px;
@@ -1683,7 +1684,7 @@ button:disabled {
 .parameter-list > div {
   padding: 12px;
   border-radius: 8px;
-  background: #f9fafb;
+  background: #f8fafc;
 }
 
 .parameter-list span,
@@ -1693,7 +1694,7 @@ button:disabled {
 
 .parameter-list span {
   font-size: 12px;
-  color: #6b7280;
+  color: #64748b;
   margin-bottom: 8px;
 }
 

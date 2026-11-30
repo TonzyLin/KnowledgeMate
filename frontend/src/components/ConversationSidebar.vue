@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from './AppIcon.vue'
 import { nextTick, onMounted, ref } from 'vue'
 import {
   deleteConversation,
@@ -215,9 +216,19 @@ onMounted(() => {
           <button
             class="refresh-button"
             title="刷新会话"
+            aria-label="刷新会话"
             @click="refresh"
           >
-            ↻
+            <AppIcon name="refresh" :size="14" />
+          </button>
+
+          <button
+            class="refresh-button"
+            title="收起侧边栏"
+            aria-label="收起侧边栏"
+            @click="emit('collapse')"
+          >
+            <AppIcon name="collapse-left" :size="14" />
           </button>
         </div>
       </div>
@@ -340,6 +351,7 @@ onMounted(() => {
 <style scoped>
 .sidebar {
   position: relative;
+  z-index: 30;
   width: 250px;
   min-width: 250px;
   display: flex;
@@ -368,7 +380,7 @@ onMounted(() => {
   border: 0;
   border-radius: var(--radius-md);
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   font-size: 14px;
   font-weight: 600;
   box-shadow: var(--shadow-primary-sm);
@@ -577,7 +589,9 @@ onMounted(() => {
   font-size: 13.5px;
   outline: none;
   box-sizing: border-box;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .conversation-item.editing {
@@ -605,5 +619,17 @@ onMounted(() => {
 .load-more:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* 窄屏：会话侧边栏改为抽屉，避免挤压聊天区 */
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  }
 }
 </style>

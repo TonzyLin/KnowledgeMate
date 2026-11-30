@@ -3,7 +3,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <span class="header-icon">📈</span>
+          <span class="header-icon"><AppIcon name="chart-line" :size="20" /></span>
           <div>
             <h1>实验分析与指标对比</h1>
             <p class="header-desc">
@@ -23,7 +23,7 @@
 
       <div class="page-content">
         <div class="intro-banner">
-          <div class="intro-icon">📈</div>
+          <div class="intro-icon"><AppIcon name="chart-line" :size="22" /></div>
           <div>
             <h3>追踪 RAG 系统的检索质量变化</h3>
             <p>
@@ -85,7 +85,7 @@
 
         <template v-else-if="selectedDataset">
           <div v-if="runs.length === 0" class="empty-state">
-            <div class="empty-icon">📊</div>
+            <div class="empty-icon"><AppIcon name="chart-bar" :size="26" /></div>
             <h3>当前数据集还没有评估记录</h3>
             <p>请先前往 RAG 评估页面完成一次评估。</p>
             <router-link to="/evaluation" class="primary-link">
@@ -528,7 +528,7 @@
         </template>
 
         <div v-else class="empty-state">
-          <div class="empty-icon">📂</div>
+          <div class="empty-icon"><AppIcon name="folder" :size="26" /></div>
           <h3>请选择评估数据集</h3>
           <p>选择数据集后，即可查看实验历史和指标对比。</p>
           <router-link to="/evaluation" class="primary-link">
@@ -545,6 +545,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -964,13 +965,7 @@ onMounted(async () => {
   flex-direction: column;
   height: 100%;
   min-height: 100%;
-  background:
-    radial-gradient(
-      1000px 480px at 85% -10%,
-      rgba(99, 102, 241, 0.07),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
   color: var(--color-slate-800);
   font-family: var(--font-sans);
 }
@@ -1003,7 +998,7 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #6366f1;
+  background: #1e40af;
   font-size: 19px;
 }
 
@@ -1029,7 +1024,7 @@ onMounted(async () => {
   padding: 12px;
   border-radius: 8px;
   text-decoration: none;
-  color: #cbd5e1;
+  color: #d1d5db;
   font-size: 14px;
   transition: 0.2s;
 }
@@ -1040,7 +1035,7 @@ onMounted(async () => {
 }
 
 .nav-item.active {
-  background: #312e81;
+  background: #172554;
   color: #fff;
 }
 
@@ -1058,7 +1053,7 @@ onMounted(async () => {
   height: 34px;
   display: grid;
   place-items: center;
-  background: #4f46e5;
+  background: #1e40af;
   border-radius: 50%;
   font-size: 14px;
 }
@@ -1100,7 +1095,7 @@ onMounted(async () => {
 }
 
 .topbar {
-  min-height: 72px;
+  min-height: 64px;
   padding: 0 32px;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
@@ -1131,18 +1126,18 @@ onMounted(async () => {
   line-height: 1;
 }
 
-.topbar h1 {
-  font-size: 18px;
+.topbar h1{
+  font-size: 20px;
   margin: 0 0 3px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
 /* 功能说明副标题（替代原面包屑） */
 .header-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--color-text-subtle);
 }
 
@@ -1171,7 +1166,7 @@ onMounted(async () => {
 
 .primary-button {
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   border: 1px solid transparent;
   box-shadow: var(--shadow-primary-sm);
 }
@@ -1197,7 +1192,7 @@ onMounted(async () => {
   display: inline-block;
   padding: 10px 16px;
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   border-radius: var(--radius-md);
   font-size: 12px;
   font-weight: 600;
@@ -1221,11 +1216,7 @@ onMounted(async () => {
   gap: 17px;
   padding: 21px 24px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(
-    135deg,
-    rgba(238, 242, 255, 0.9),
-    rgba(245, 247, 255, 0.7)
-  );
+  background: var(--color-primary-50);
   border: 1px solid var(--color-primary-100);
   margin-bottom: 24px;
 }
@@ -1285,7 +1276,7 @@ onMounted(async () => {
 }
 
 .section-eyebrow {
-  color: #6366f1;
+  color: #1e40af;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.2px;
@@ -1330,7 +1321,9 @@ onMounted(async () => {
 
 .form-field select:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .dataset-selector > .form-field {
@@ -1401,7 +1394,7 @@ onMounted(async () => {
 }
 
 .best-value {
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 21px;
 }
 
@@ -1452,11 +1445,11 @@ onMounted(async () => {
 }
 
 .dot-a {
-  background: #4f46e5;
+  background: #1e40af;
 }
 
 .dot-b {
-  background: #0d9488;
+  background: #64748b;
 }
 
 .compare-card select {
@@ -1477,7 +1470,7 @@ onMounted(async () => {
 
 .compare-parameters span {
   padding: 6px 8px;
-  background: #eef2ff;
+  background: #eff6ff;
   color: #475569;
   border-radius: 5px;
   font-size: 10px;
@@ -1509,8 +1502,8 @@ onMounted(async () => {
 }
 
 .impact-card.after {
-  background: #eef2ff;
-  border-color: #e0e7ff;
+  background: #eff6ff;
+  border-color: #dbeafe;
 }
 
 .impact-label {
@@ -1548,7 +1541,7 @@ onMounted(async () => {
 }
 
 .delta-positive strong {
-  color: #16a34a;
+  color: #10b981;
 }
 
 .delta-negative strong {
@@ -1600,15 +1593,15 @@ onMounted(async () => {
 }
 
 .legend-after {
-  background: #6366f1;
+  background: #1e40af;
 }
 
 .legend-a {
-  background: #4f46e5;
+  background: #1e40af;
 }
 
 .legend-b {
-  background: #0d9488;
+  background: #64748b;
 }
 
 .bar-group {
@@ -1626,8 +1619,8 @@ onMounted(async () => {
 .comparison-track,
 .trend-bar-track {
   height: 11px;
-  border-radius: 20px;
-  background: #e2e8f0;
+  border-radius: 999px;
+  background: #e5e7eb;
   overflow: hidden;
 }
 
@@ -1642,7 +1635,7 @@ onMounted(async () => {
 }
 
 .bar-fill.after {
-  background: #6366f1;
+  background: #1e40af;
 }
 
 /* Comparison chart */
@@ -1690,11 +1683,11 @@ onMounted(async () => {
 }
 
 .fill-a {
-  background: #4f46e5;
+  background: #1e40af;
 }
 
 .fill-b {
-  background: #0d9488;
+  background: #64748b;
 }
 
 /* Tables */
@@ -1734,7 +1727,7 @@ onMounted(async () => {
 }
 
 .positive {
-  color: #16a34a;
+  color: #10b981;
   font-weight: 700;
 }
 
@@ -1746,14 +1739,14 @@ onMounted(async () => {
 .text-button {
   border: 0;
   background: transparent;
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 11px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .text-button:hover {
-  color: #3730a3;
+  color: #1e3a8a;
   text-decoration: underline;
 }
 
@@ -1779,8 +1772,8 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 6px;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #eff6ff;
+  color: #1e40af;
   font-size: 10px;
   font-weight: 700;
 }
@@ -1815,7 +1808,7 @@ onMounted(async () => {
 .trend-bar {
   height: 100%;
   border-radius: inherit;
-  background: #6366f1;
+  background: #1e40af;
 }
 
 /* Status */
@@ -1823,13 +1816,13 @@ onMounted(async () => {
 .status-pill {
   display: inline-block;
   padding: 5px 9px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: 10px;
 }
 
 .status-complete {
-  background: #dcfce7;
-  color: #15803d;
+  background: #d1fae5;
+  color: #047857;
 }
 
 .status-pending {
@@ -1911,7 +1904,7 @@ onMounted(async () => {
     padding: 16px 20px;
   }
 
-  .topbar h1 {
+  .topbar h1{
     font-size: 17px;
   }
 

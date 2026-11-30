@@ -4,7 +4,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <span class="header-icon">📊</span>
+          <span class="header-icon"><AppIcon name="chart-bar" :size="20" /></span>
           <div>
             <h1>RAG 评估管理</h1>
             <p class="header-desc">
@@ -21,7 +21,7 @@
       <div class="page-content">
         <!-- 提示信息 -->
         <div class="intro-banner">
-          <div class="intro-icon">📈</div>
+          <div class="intro-icon"><AppIcon name="chart-line" :size="22" /></div>
           <div>
             <h3>量化你的 RAG 检索质量</h3>
             <p>
@@ -98,7 +98,7 @@
           </div>
 
           <div v-else-if="datasets.length === 0" class="empty-state">
-            <div class="empty-icon">📂</div>
+            <div class="empty-icon"><AppIcon name="folder" :size="26" /></div>
             <h3>还没有评估数据集</h3>
             <p>创建第一个数据集，开始构建 RAG 测试集。</p>
             <button class="primary-button" @click="openCreateDataset">
@@ -114,7 +114,7 @@
               :class="{ selected: selectedDataset?.id === dataset.id }"
               @click="selectDataset(dataset)"
             >
-              <div class="dataset-icon">📁</div>
+              <div class="dataset-icon"><AppIcon name="folder" :size="18" /></div>
 
               <div class="dataset-main">
                 <div class="dataset-name">{{ dataset.name }}</div>
@@ -146,7 +146,7 @@
                   title="编辑"
                   @click="openEditDataset(dataset)"
                 >
-                  ✎
+                  <AppIcon name="edit" :size="15" />
                 </button>
 
                 <button
@@ -154,7 +154,7 @@
                   title="删除"
                   @click="removeDataset(dataset)"
                 >
-                  🗑
+                  <AppIcon name="trash" :size="15" />
                 </button>
               </div>
 
@@ -193,7 +193,7 @@
               v-else-if="questions.length === 0"
               class="empty-state compact"
             >
-              <div class="empty-icon">📝</div>
+              <div class="empty-icon"><AppIcon name="file-text" :size="26" /></div>
               <h3>暂无测试问题</h3>
               <p>添加问题，然后为问题标注相关 Chunk。</p>
             </div>
@@ -268,7 +268,7 @@
                     :disabled="editingQuestionId === question.id"
                     @click="startEditQuestion(question)"
                   >
-                    ✎
+                    <AppIcon name="edit" :size="15" />
                   </button>
 
                   <button
@@ -276,7 +276,7 @@
                     title="删除问题"
                     @click="removeQuestion(question)"
                   >
-                    🗑
+                    <AppIcon name="trash" :size="15" />
                   </button>
                 </div>
 
@@ -491,7 +491,7 @@
             </div>
 
             <div v-else-if="runs.length === 0" class="empty-state compact">
-              <div class="empty-icon">📊</div>
+              <div class="empty-icon"><AppIcon name="chart-bar" :size="26" /></div>
               <h3>暂无评估记录</h3>
               <p>完成测试问题标注后，启动第一次评估。</p>
             </div>
@@ -504,7 +504,7 @@
                 :class="{ active: selectedRun?.id === run.id }"
                 @click="selectRun(run)"
               >
-                <div class="run-icon">📈</div>
+                <div class="run-icon"><AppIcon name="chart-line" :size="18" /></div>
 
                 <div class="run-info">
                   <div class="run-id">
@@ -836,6 +836,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 
 import {
@@ -1747,13 +1748,7 @@ onMounted(async () => {
   flex-direction: column;
   height: 100%;
   min-height: 100%;
-  background:
-    radial-gradient(
-      1000px 480px at 85% -10%,
-      rgba(99, 102, 241, 0.07),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
   color: var(--color-slate-800);
   font-family: var(--font-sans);
 }
@@ -1786,7 +1781,7 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #6366f1;
+  background: #1e40af;
   font-size: 19px;
 }
 
@@ -1812,7 +1807,7 @@ onMounted(async () => {
   padding: 12px;
   border-radius: 8px;
   text-decoration: none;
-  color: #cbd5e1;
+  color: #d1d5db;
   font-size: 14px;
   transition: 0.2s;
 }
@@ -1823,7 +1818,7 @@ onMounted(async () => {
 }
 
 .nav-item.active {
-  background: #312e81;
+  background: #172554;
   color: #fff;
 }
 
@@ -1841,7 +1836,7 @@ onMounted(async () => {
   height: 34px;
   display: grid;
   place-items: center;
-  background: #4f46e5;
+  background: #1e40af;
   border-radius: 50%;
   font-size: 14px;
 }
@@ -1883,7 +1878,7 @@ onMounted(async () => {
 }
 
 .topbar {
-  min-height: 72px;
+  min-height: 64px;
   padding: 0 32px;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
@@ -1914,18 +1909,18 @@ onMounted(async () => {
   line-height: 1;
 }
 
-.topbar h1 {
-  font-size: 18px;
+.topbar h1{
+  font-size: 20px;
   margin: 0 0 3px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
 /* 功能说明副标题（替代原面包屑） */
 .header-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--color-text-subtle);
 }
 
@@ -1954,7 +1949,7 @@ onMounted(async () => {
 
 .primary-button {
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   border: 1px solid transparent;
   box-shadow: var(--shadow-primary-sm);
 }
@@ -1995,11 +1990,7 @@ onMounted(async () => {
   gap: 17px;
   padding: 21px 24px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(
-    135deg,
-    rgba(238, 242, 255, 0.9),
-    rgba(245, 247, 255, 0.7)
-  );
+  background: var(--color-primary-50);
   border: 1px solid var(--color-primary-100);
   margin-bottom: 24px;
 }
@@ -2112,7 +2103,9 @@ onMounted(async () => {
 .question-edit-input:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .question-edit-actions {
@@ -2148,7 +2141,7 @@ onMounted(async () => {
 }
 
 .section-eyebrow {
-  color: #6366f1;
+  color: #1e40af;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.2px;
@@ -2156,8 +2149,8 @@ onMounted(async () => {
 }
 
 .config-tag {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #eff6ff;
+  color: #1e40af;
   border-radius: 5px;
   padding: 7px 10px;
   font-size: 11px;
@@ -2200,7 +2193,7 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: #eef2ff;
+  background: #eff6ff;
   font-size: 19px;
 }
 
@@ -2261,7 +2254,7 @@ onMounted(async () => {
 }
 
 .icon-button:hover {
-  background: #e2e8f0;
+  background: #e5e7eb;
 }
 
 .icon-button.danger:hover {
@@ -2272,7 +2265,7 @@ onMounted(async () => {
 .select-indicator {
   width: 18px;
   text-align: center;
-  color: #6366f1;
+  color: #1e40af;
   font-size: 19px;
 }
 
@@ -2312,8 +2305,8 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #eff6ff;
+  color: #1e40af;
   font-size: 12px;
   font-weight: 700;
 }
@@ -2338,14 +2331,14 @@ onMounted(async () => {
 
 .status-pill {
   padding: 5px 9px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: 11px;
   white-space: nowrap;
 }
 
 .status-complete {
-  background: #dcfce7;
-  color: #15803d;
+  background: #d1fae5;
+  color: #047857;
 }
 
 .status-pending {
@@ -2411,12 +2404,12 @@ onMounted(async () => {
 
 .grade-2 {
   background: #dbeafe;
-  color: #1d4ed8;
+  color: #1e3a8a;
 }
 
 .grade-3 {
-  background: #dcfce7;
-  color: #15803d;
+  background: #d1fae5;
+  color: #047857;
 }
 
 .text-danger {
@@ -2434,7 +2427,7 @@ onMounted(async () => {
 .text-button {
   border: 0;
   background: transparent;
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 12px;
   cursor: pointer;
 }
@@ -2488,7 +2481,9 @@ onMounted(async () => {
 .form-field select:focus,
 .form-field textarea:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .form-field small {
@@ -2556,7 +2551,7 @@ onMounted(async () => {
   height: 37px;
   display: grid;
   place-items: center;
-  background: #eef2ff;
+  background: #eff6ff;
   border-radius: 7px;
 }
 
@@ -2632,7 +2627,7 @@ onMounted(async () => {
 }
 
 .positive {
-  color: #16a34a;
+  color: #10b981;
   font-weight: 600;
 }
 
@@ -2673,7 +2668,7 @@ onMounted(async () => {
 }
 
 .after-block {
-  background: #eef2ff;
+  background: #eff6ff;
 }
 
 .item-metric-title {
@@ -2702,7 +2697,7 @@ onMounted(async () => {
 }
 
 .result-details summary {
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 12px;
   cursor: pointer;
 }
@@ -2726,7 +2721,7 @@ onMounted(async () => {
 }
 
 .chunk-title {
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 11px;
   font-weight: 700;
 }
@@ -2884,7 +2879,7 @@ onMounted(async () => {
     padding: 16px 20px;
   }
 
-  .topbar h1 {
+  .topbar h1{
     font-size: 17px;
   }
 

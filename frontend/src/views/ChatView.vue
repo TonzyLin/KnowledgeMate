@@ -1,6 +1,7 @@
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { streamQuestion } from '../api/chat'
 import type { Source, StreamEvent } from '../api/chat'
 import {
@@ -519,8 +520,25 @@ async function loadLatestConversation() {
   }
 }
 
+const narrowQuery = window.matchMedia('(max-width: 900px)')
+
+function handleNarrowChange(event: MediaQueryListEvent) {
+  if (event.matches) {
+    chatSidebarVisible.value = false
+  }
+}
+
 onMounted(() => {
+  if (narrowQuery.matches) {
+    chatSidebarVisible.value = false
+  }
+
+  narrowQuery.addEventListener('change', handleNarrowChange)
   loadLatestConversation()
+})
+
+onUnmounted(() => {
+  narrowQuery.removeEventListener('change', handleNarrowChange)
 })
 
 function handleStreamEvent(
@@ -571,6 +589,7 @@ function handleStreamEvent(
       assistantMessage.content =
         assistantMessage.content ||
         event.error?.message ||
+        (typeof event.message === 'string' ? event.message : '') ||
         '回答生成失败，请稍后重试。'
 
       if (Array.isArray(event.sources)) {
@@ -765,7 +784,7 @@ function getSelectedSourceTitle() {
             </svg>
           </button>
 
-          <span class="header-icon">💬</span>
+          <span class="header-icon"><AppIcon name="chat" :size="20" /></span>
 
           <div>
             <div class="page-title">AI 知识问答</div>
@@ -782,6 +801,13 @@ function getSelectedSourceTitle() {
       </header>
 
       <div class="content-wrap">
+        <!-- 窄屏抽屉打开时的遮罩：点击关闭 -->
+        <div
+          v-if="chatSidebarVisible"
+          class="sidebar-backdrop"
+          @click="chatSidebarVisible = false"
+        ></div>
+
         <ConversationSidebar
           v-show="chatSidebarVisible"
           ref="sidebarRef"
@@ -1161,13 +1187,7 @@ function getSelectedSourceTitle() {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background:
-    radial-gradient(
-      900px 480px at 80% -10%,
-      rgba(99, 102, 241, 0.07),
-      transparent 60%
-    ),
-    #f6f8fc;
+  background: var(--color-slate-50);
   color: var(--color-slate-800);
 }
 
@@ -1186,6 +1206,22 @@ function getSelectedSourceTitle() {
   align-items: stretch;
 }
 
+/* 会话侧边栏遮罩：仅窄屏生效（配合抽屉） */
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(15, 23, 42, 0.35);
+    animation: fade-in 0.15s var(--ease-out);
+  }
+}
+
 /* 问答主体：消息区可滚动，输入区固定在底部 */
 .chat-body {
   flex: 1;
@@ -1195,7 +1231,7 @@ function getSelectedSourceTitle() {
 }
 
 .topbar {
-  min-height: 72px;
+  min-height: 64px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1260,16 +1296,16 @@ function getSelectedSourceTitle() {
   color: var(--color-primary);
 }
 
-.page-title {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+.page-title{
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
 .page-subtitle {
   color: var(--color-text-subtle);
-  font-size: 12.5px;
+  font-size: 14px;
   margin-top: 4px;
 }
 
@@ -1313,8 +1349,8 @@ function getSelectedSourceTitle() {
   display: grid;
   place-items: center;
   margin: 0 auto 22px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  border-radius: 12px;
+  background: var(--color-primary);
   color: #fff;
   font-size: 30px;
   box-shadow: var(--shadow-primary);
@@ -1377,7 +1413,7 @@ function getSelectedSourceTitle() {
 }
 
 .message-row.user .message-avatar {
-  background: linear-gradient(135deg, #94a3b8, #64748b);
+  background: var(--color-slate-500);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1410,7 +1446,7 @@ function getSelectedSourceTitle() {
 }
 
 .message-row.user .message-content {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   border-color: transparent;
   color: #fff;
   box-shadow: var(--shadow-primary-sm);
@@ -1423,14 +1459,14 @@ function getSelectedSourceTitle() {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
   box-shadow: var(--shadow-primary-sm);
 }
 
 .thinking {
-  color: #818cf8;
+  color: #3b82f6;
 }
 
 .typing-dots {
@@ -1467,7 +1503,7 @@ function getSelectedSourceTitle() {
 }
 
 .citation-link:focus-visible {
-  outline: 2px solid #818cf8;
+  outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
 
@@ -1492,7 +1528,7 @@ function getSelectedSourceTitle() {
 .evidence-notice {
   border: 1px solid #dbeafe;
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #1e3a8a;
 }
 
 .evidence-warning {
@@ -1523,7 +1559,7 @@ function getSelectedSourceTitle() {
 }
 
 .sources-panel details {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 9px;
   background: white;
   padding: 12px;
@@ -1531,7 +1567,7 @@ function getSelectedSourceTitle() {
 
 .sources-panel summary {
   cursor: pointer;
-  color: #4f46e5;
+  color: #1e40af;
   font-weight: 600;
 }
 
@@ -1586,27 +1622,27 @@ function getSelectedSourceTitle() {
   gap: 6px;
   margin-top: 10px;
   padding: 6px 10px;
-  border: 1px solid #e0e7ff;
+  border: 1px solid #dbeafe;
   border-radius: 6px;
   background: #f5f7ff;
-  color: #4f46e5;
+  color: #1e40af;
   font-size: 12px;
   cursor: pointer;
 }
 
 .source-open-button:hover {
-  background: #eef2ff;
-  border-color: #a5b4fc;
+  background: #eff6ff;
+  border-color: #93c5fd;
 }
 
 /* 原文详情 */
 .source-detail {
   margin-top: 12px;
   padding: 16px;
-  border: 1px solid #c7d2fe;
+  border: 1px solid #bfdbfe;
   border-radius: 10px;
   background: #f8faff;
-  box-shadow: 0 3px 12px rgba(79, 70, 229, 0.06);
+  box-shadow: 0 3px 12px rgba(30, 64, 175, 0.06);
 }
 
 .source-detail-header {
@@ -1617,7 +1653,7 @@ function getSelectedSourceTitle() {
 }
 
 .source-detail-label {
-  color: #6366f1;
+  color: #1e40af;
   font-size: 11px;
   font-weight: 700;
 }
@@ -1636,15 +1672,15 @@ function getSelectedSourceTitle() {
   flex-shrink: 0;
   border: 0;
   border-radius: 6px;
-  background: #e0e7ff;
-  color: #4f46e5;
+  background: #dbeafe;
+  color: #1e40af;
   font-size: 21px;
   line-height: 1;
   cursor: pointer;
 }
 
 .source-close-button:hover {
-  background: #c7d2fe;
+  background: #bfdbfe;
 }
 
 .source-detail-actions {
@@ -1656,17 +1692,17 @@ function getSelectedSourceTitle() {
 
 .open-file-button {
   padding: 5px 11px;
-  border: 1px solid #c7d2fe;
+  border: 1px solid #bfdbfe;
   border-radius: 7px;
-  background: #eef2ff;
-  color: #4338ca;
+  background: #eff6ff;
+  color: #1e3a8a;
   font-size: 12px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .open-file-button:hover:not(:disabled) {
-  background: #e0e7ff;
+  background: #dbeafe;
 }
 
 .open-file-button:disabled {
@@ -1702,7 +1738,7 @@ function getSelectedSourceTitle() {
 .source-detail-content {
   margin-top: 14px;
   padding: 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: white;
   color: #334155;
@@ -1716,7 +1752,7 @@ function getSelectedSourceTitle() {
 .context-status {
   margin-top: 14px;
   padding: 12px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #ffffff;
   color: #64748b;
@@ -1748,15 +1784,15 @@ function getSelectedSourceTitle() {
 
 .context-chunk {
   padding: 12px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #ffffff;
 }
 
 .context-chunk.match {
-  border-color: #a5b4fc;
-  background: #eef2ff;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.08);
+  border-color: #93c5fd;
+  background: #eff6ff;
+  box-shadow: 0 2px 8px rgba(30, 64, 175, 0.08);
 }
 
 .context-chunk.prev,
@@ -1782,7 +1818,7 @@ function getSelectedSourceTitle() {
 }
 
 .context-chunk.match .context-role {
-  background: #4f46e5;
+  background: #1e40af;
   color: #ffffff;
 }
 
@@ -1825,7 +1861,7 @@ function getSelectedSourceTitle() {
   flex-shrink: 0;
   padding: 18px 8% 20px;
   background:
-    linear-gradient(180deg, rgba(246, 248, 252, 0), #ffffff 40%);
+    linear-gradient(180deg, rgba(248, 250, 252, 0), #ffffff 40%);
   border-top: 1px solid var(--color-border);
 }
 
@@ -1848,8 +1884,8 @@ function getSelectedSourceTitle() {
 .input-box:focus-within {
   border-color: var(--color-primary-400);
   box-shadow:
-    0 0 0 3.5px rgba(99, 102, 241, 0.14),
-    var(--shadow-md);
+    0 0 0 2px var(--color-slate-50),
+    0 0 0 4px var(--color-focus);
 }
 
 .input-box textarea {
@@ -1876,7 +1912,7 @@ function getSelectedSourceTitle() {
   padding: 10px 18px;
   border: 0;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
   box-shadow: var(--shadow-primary-sm);
