@@ -1,12 +1,13 @@
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class AgentRequest(BaseModel):
-    question: str = Field(
-        min_length=1,
-        max_length=4000,
-        strip_whitespace=True,
-    )
+    question: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=4000),
+    ]
 
     max_steps: int | None = Field(default=None, ge=1, le=8)
 

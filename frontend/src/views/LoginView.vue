@@ -197,158 +197,193 @@ async function handleSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: var(--color-slate-50);
+  padding: 32px 24px;
+  overflow: hidden;
+  background: var(--clay-page-bg);
 }
 
+/* 柔和的粉彩粘土漂浮装饰球 */
+.login-page::before,
+.login-page::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-page::before {
+  width: 320px;
+  height: 320px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle at 32% 32%, #fff6fb 0%, #f8b4d9 65%, #f095c8 100%);
+  opacity: 0.6;
+  box-shadow:
+    inset 18px 18px 36px rgba(255, 255, 255, 0.7),
+    inset -14px -14px 28px rgba(219, 112, 147, 0.25),
+    18px 18px 40px rgba(248, 180, 217, 0.35);
+}
+
+.login-page::after {
+  width: 360px;
+  height: 360px;
+  right: -90px;
+  bottom: -100px;
+  background: radial-gradient(circle at 30% 30%, #f5f2ff 0%, #c4b5fd 65%, #a7f3d0 100%);
+  opacity: 0.58;
+  box-shadow:
+    inset 18px 18px 36px rgba(255, 255, 255, 0.75),
+    inset -14px -14px 28px rgba(109, 77, 194, 0.2),
+    18px 18px 40px rgba(196, 181, 253, 0.32);
+}
+
+/* Hero 容器：48px 超大圆角、奶油渐变、内外双阴影 */
 .login-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 400px;
-  padding: 32px;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  animation: slide-up 0.2s var(--ease-out);
+  max-width: 440px;
+  padding: 40px 36px 34px;
+  background: var(--clay-card-bg);
+  border: 0;
+  border-radius: var(--radius-hero-panels);
+  box-shadow: var(--clay-shadow-modal);
+  animation: clay-pop 420ms var(--clay-spring);
 }
 
 .brand {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
-/* 品牌图标：实色企业蓝，不使用渐变 */
 .brand-icon {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 26px;
-  font-weight: 700;
-  border-radius: 12px;
+  background: var(--clay-btn-pink-bg);
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: 800;
+  border-radius: 24px;
+  text-shadow: 0 2px 4px rgba(124, 63, 88, 0.25);
+  box-shadow: var(--clay-shadow-pink);
+  transform: rotate(-2deg);
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-text-strong);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-amber-strong);
 }
 
 .brand p {
-  margin-top: 4px;
-  color: var(--color-text-subtle);
-  font-size: 14px;
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
 }
 
+/* 凹陷粘土分段切换栏 */
 .tabs {
   display: flex;
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: 24px;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-input-bg);
+  box-shadow: var(--clay-shadow-input);
+  margin-bottom: 26px;
 }
 
 .tabs button {
   position: relative;
   flex: 1;
-  padding: 10px;
-  border: none;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 18px;
   background: transparent;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: color var(--transition-fast);
+  font-size: 15px;
+  font-weight: 700;
+  transition:
+    background 280ms var(--clay-spring),
+    color 240ms ease,
+    box-shadow 280ms var(--clay-spring),
+    transform 300ms var(--clay-spring);
 }
 
-.tabs button:hover {
-  color: var(--color-slate-700);
+.tabs button:hover:not(.active) {
+  color: var(--color-text-strong);
 }
 
 .tabs button.active {
-  color: var(--color-primary);
-  font-weight: 600;
+  background: var(--clay-card-lavender-bg);
+  color: var(--color-lavender-ink);
+  font-weight: 800;
+  box-shadow:
+    5px 5px 12px rgba(196, 181, 253, 0.4),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.72),
+    inset -3px -3px 6px rgba(81, 53, 138, 0.12);
 }
 
-.tabs button.active::after {
-  content: '';
-  position: absolute;
-  left: 20%;
-  right: 20%;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-primary);
+.tabs button:active {
+  transform: scaleX(1.04) scaleY(0.92);
 }
 
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .form-group label {
   display: block;
-  margin-bottom: 6px;
-  color: var(--color-slate-700);
-  font-size: 14px;
-  font-weight: 500;
+  margin-bottom: 8px;
+  padding-left: 6px;
+  color: var(--color-text-strong);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .form-group input {
   width: 100%;
   box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-slate-900);
+  padding: 15px 20px;
+  border: 0;
+  border-radius: var(--radius-inputs);
+  background: var(--clay-input-bg);
+  color: var(--color-text-strong);
   outline: none;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: var(--clay-shadow-input);
   transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow 300ms var(--clay-spring),
+    background 300ms ease;
 }
 
-.form-group input:hover {
-  border-color: var(--color-slate-400);
+.form-group input::placeholder {
+  color: var(--color-text-subtle);
+  font-weight: 400;
 }
 
-/* 2px 焦点环 + 2px offset，不改变盒子尺寸 */
 .form-group input:focus {
-  border-color: var(--color-primary-500);
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 4px var(--color-focus);
+  background: #ffffff;
+  box-shadow: var(--clay-shadow-input-focus);
 }
 
 .submit-button {
   width: 100%;
-  padding: 10px 16px;
-  margin-top: 8px;
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: 15px;
-  font-weight: 500;
-  box-shadow: var(--shadow-xs);
-  transition:
-    background var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.submit-button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.submit-button:active:not(:disabled) {
-  transform: scale(0.98);
+  padding: 16px 32px;
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 800;
 }
 
 .submit-button:disabled {
@@ -358,29 +393,32 @@ async function handleSubmit() {
 
 .error-message,
 .success-message {
-  margin-bottom: 16px;
-  padding: 10px 13px;
-  border-radius: var(--radius-md);
-  font-size: 13px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.5;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .error-message {
-  color: var(--color-danger-700);
-  background: var(--color-danger-50);
-  border: 1px solid var(--color-danger-100);
+  color: var(--color-peach-ink);
+  background: var(--clay-card-peach-bg);
 }
 
 .success-message {
-  color: var(--color-success-700);
-  background: var(--color-success-50);
-  border: 1px solid var(--color-success-100);
+  color: var(--color-mint-ink);
+  background: var(--clay-card-mint-bg);
 }
 
 .footer {
-  margin-top: 26px;
+  margin-top: 28px;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--color-text-subtle);
+  letter-spacing: 0.03em;
 }
 </style>

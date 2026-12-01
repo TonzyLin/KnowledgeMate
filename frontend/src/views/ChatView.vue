@@ -1,7 +1,16 @@
 
 <script setup lang="ts">
 import AppIcon from '../components/AppIcon.vue'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onActivated,
+  onDeactivated,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from 'vue'
 import { streamQuestion } from '../api/chat'
 import type { Source, StreamEvent } from '../api/chat'
 import {
@@ -14,7 +23,13 @@ import {
   type ChunkItem,
 } from '../api/documents'
 import ConversationSidebar from '../components/ConversationSidebar.vue'
-import { chatSidebarVisible } from '../stores/uiState'
+import {
+  chatHasUnread,
+  chatSidebarVisible,
+  chatStreaming,
+} from '../stores/uiState'
+
+defineOptions({ name: 'ChatView' })
 
 interface Message {
   id: number
@@ -463,6 +478,9 @@ async function selectConversation(
 
   if (!fromAutoLoad) {
     loadingHistory.value = false
+    if (narrowQuery.matches) {
+      chatSidebarVisible.value = false
+    }
   }
 
   errorMessage.value = ''
@@ -528,7 +546,18 @@ function handleNarrowChange(event: MediaQueryListEvent) {
   }
 }
 
+let streamController: AbortController | null = null
+let chatViewActive = false
+let chatViewUnmounted = false
+let skipNextActivated = false
+let manualAbort = false
+
 onMounted(() => {
+  chatViewUnmounted = false
+  chatViewActive = true
+  chatHasUnread.value = false
+  skipNextActivated = true
+
   if (narrowQuery.matches) {
     chatSidebarVisible.value = false
   }
@@ -537,7 +566,29 @@ onMounted(() => {
   loadLatestConversation()
 })
 
+onActivated(() => {
+  chatViewActive = true
+  chatHasUnread.value = false
+
+  if (skipNextActivated) {
+    skipNextActivated = false
+    return
+  }
+
+  scrollToBottom()
+})
+
+onDeactivated(() => {
+  chatViewActive = false
+})
+
 onUnmounted(() => {
+  chatViewUnmounted = true
+  chatViewActive = false
+  manualAbort = false
+  streamController?.abort()
+  streamController = null
+  chatStreaming.value = false
   narrowQuery.removeEventListener('change', handleNarrowChange)
 })
 
@@ -613,6 +664,8 @@ async function sendMessage() {
   selectedSource.value = null
   inputText.value = ''
   sending.value = true
+  chatStreaming.value = true
+  chatHasUnread.value = false
 
   const userMessage: Message = {
     id: ++messageCounter,
@@ -632,6 +685,11 @@ async function sendMessage() {
   messages.value.push(userMessage, assistantMessage)
   scrollToBottom()
 
+  const activeController = new AbortController()
+  streamController = activeController
+  manualAbort = false
+  let wasAborted = false
+
   try {
     await streamQuestion(
       {
@@ -642,6 +700,7 @@ async function sendMessage() {
       (event) => {
         handleStreamEvent(event, assistantMessage)
       },
+      activeController.signal,
     )
 
     assistantMessage.loading = false
@@ -651,6 +710,14 @@ async function sendMessage() {
     }
   } catch (error) {
     assistantMessage.loading = false
+
+    if ((error as Error).name === 'AbortError') {
+      wasAborted = true
+      if (manualAbort && !assistantMessage.content) {
+        assistantMessage.content = '已停止生成。'
+      }
+      return
+    }
 
     const message =
       error instanceof Error
@@ -663,11 +730,31 @@ async function sendMessage() {
 
     errorMessage.value = message
   } finally {
-    sending.value = false
-    scrollToBottom()
+    if (streamController === activeController) {
+      streamController = null
+    }
 
-    sidebarRef.value?.refresh()
+    const stoppedManually = manualAbort
+    manualAbort = false
+    sending.value = false
+    chatStreaming.value = false
+
+    if (!chatViewUnmounted && (!wasAborted || stoppedManually)) {
+      if (!chatViewActive) {
+        chatHasUnread.value = true
+      } else {
+        scrollToBottom()
+      }
+
+      sidebarRef.value?.refresh()
+    }
   }
+}
+
+function stopStreaming() {
+  if (!streamController) return
+  manualAbort = true
+  streamController.abort()
 }
 
 function handleEnter(event: KeyboardEvent) {
@@ -688,6 +775,14 @@ function newConversation() {
   conversationId.value = null
   errorMessage.value = ''
   selectedSource.value = null
+
+  if (narrowQuery.matches) {
+    chatSidebarVisible.value = false
+  }
+}
+
+function toggleChatSidebar() {
+  chatSidebarVisible.value = !chatSidebarVisible.value
 }
 
 /**
@@ -756,32 +851,43 @@ function getSelectedSourceTitle() {
     <main class="main-panel">
       <header class="topbar">
         <div class="topbar-left">
-          <!-- 会话侧边栏收起时，在页面左上角提供展开入口 -->
+          <!-- 常驻固定位置的历史对话开关：原地点击即可展开/收起，不跳动 -->
           <button
-            v-if="!chatSidebarVisible"
-            class="expand-sidebar-button"
+            class="sidebar-toggle-button"
+            :class="{ active: chatSidebarVisible }"
             type="button"
-            title="展开最近对话"
-            aria-label="展开最近对话"
-            @click="chatSidebarVisible = true"
+            :title="chatSidebarVisible ? '收起历史对话' : '展开历史对话'"
+            :aria-label="chatSidebarVisible ? '收起历史对话' : '展开历史对话'"
+            :aria-expanded="chatSidebarVisible"
+            aria-controls="chat-history-sidebar"
+            @click="toggleChatSidebar"
           >
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path
-                d="M8 5l5 5-5 5"
+            <svg viewBox="0 0 24 24" class="sidebar-toggle-icon" aria-hidden="true">
+              <rect
+                x="3"
+                y="4"
+                width="18"
+                height="16"
+                rx="4.5"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                stroke-width="2"
               />
               <path
-                d="M4.5 4.5v11"
+                v-if="chatSidebarVisible"
+                d="M7.5 4.8h2.2v14.4H7.5a3.7 3.7 0 0 1-3.7-3.7V8.5a3.7 3.7 0 0 1 3.7-3.7z"
+                fill="currentColor"
+                opacity="0.28"
+              />
+              <path
+                d="M9.5 4.5v15"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.8"
+                stroke-width="2"
                 stroke-linecap="round"
               />
             </svg>
+            <span class="sidebar-toggle-label">历史对话</span>
           </button>
 
           <span class="header-icon"><AppIcon name="chat" :size="20" /></span>
@@ -800,7 +906,7 @@ function getSelectedSourceTitle() {
         </div>
       </header>
 
-      <div class="content-wrap">
+      <div class="content-wrap" :class="{ 'sidebar-collapsed': !chatSidebarVisible }">
         <!-- 窄屏抽屉打开时的遮罩：点击关闭 -->
         <div
           v-if="chatSidebarVisible"
@@ -808,16 +914,45 @@ function getSelectedSourceTitle() {
           @click="chatSidebarVisible = false"
         ></div>
 
-        <ConversationSidebar
-          v-show="chatSidebarVisible"
-          ref="sidebarRef"
-          :current-conversation-id="conversationId"
-          :busy="sending"
-          @select="selectConversation"
-          @new="newConversation"
-          @collapse="chatSidebarVisible = false"
-          @deleted="handleConversationDeleted"
-        />
+        <div
+          id="chat-history-sidebar"
+          class="sidebar-shell"
+          :class="{ collapsed: !chatSidebarVisible }"
+          :aria-hidden="!chatSidebarVisible"
+        >
+          <ConversationSidebar
+            ref="sidebarRef"
+            :current-conversation-id="conversationId"
+            :busy="sending"
+            @select="selectConversation"
+            @new="newConversation"
+            @collapse="chatSidebarVisible = false"
+            @deleted="handleConversationDeleted"
+          />
+        </div>
+
+        <!-- 桌面端侧栏接缝处的粘土拉手：就近随手收起/展开 -->
+        <button
+          class="sidebar-edge-handle"
+          :class="{ collapsed: !chatSidebarVisible }"
+          type="button"
+          :title="chatSidebarVisible ? '收起历史对话' : '展开历史对话'"
+          :aria-label="chatSidebarVisible ? '收起历史对话' : '展开历史对话'"
+          :aria-expanded="chatSidebarVisible"
+          aria-controls="chat-history-sidebar"
+          @click="toggleChatSidebar"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M12.5 5.5L8 10l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
 
         <div class="chat-body">
           <section ref="messageContainer" class="message-container">
@@ -1163,11 +1298,21 @@ function getSelectedSourceTitle() {
           />
 
           <button
+            v-if="sending"
+            class="stop-button"
+            type="button"
+            @click="stopStreaming"
+          >
+            停止
+          </button>
+
+          <button
+            v-else
             class="send-button"
             :disabled="!canSend"
             @click="sendMessage"
           >
-            {{ sending ? '生成中...' : '发送 ↑' }}
+            发送 ↑
           </button>
         </div>
 
@@ -1184,237 +1329,417 @@ function getSelectedSourceTitle() {
 <style scoped>
 .chat-layout {
   display: flex;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background: var(--color-slate-50);
-  color: var(--color-slate-800);
+  overflow: visible;
+  background: transparent;
+  color: var(--color-text);
 }
 
 .main-panel {
   min-width: 0;
+  min-height: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 18px;
 }
 
-/* 横栏下方区域：左侧会话列表 + 右侧问答主体并排 */
+/* 横栏下方区域：左侧粘土会话卡 + 中间粘土拉手 + 右侧粘土问答主体 */
 .content-wrap {
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: stretch;
+  gap: 0;
 }
 
-/* 会话侧边栏遮罩：仅窄屏生效（配合抽屉） */
+.sidebar-shell {
+  width: 266px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    width 320ms var(--clay-spring),
+    opacity 220ms ease,
+    transform 320ms var(--clay-spring);
+}
+
+.sidebar-shell.collapsed {
+  width: 0;
+  opacity: 0;
+  transform: translateX(-16px);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 桌面端侧边栏接缝粘土拉手 */
+.sidebar-edge-handle {
+  flex-shrink: 0;
+  align-self: center;
+  width: 22px;
+  height: 60px;
+  margin: 0 8px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-muted);
+  box-shadow: var(--clay-shadow-soft);
+  transition:
+    transform 300ms var(--clay-spring),
+    background 260ms ease,
+    color 220ms ease,
+    box-shadow 300ms var(--clay-spring),
+    margin 300ms var(--clay-spring);
+}
+
+.sidebar-edge-handle.collapsed {
+  margin-left: 0;
+  margin-right: 12px;
+  background: var(--clay-card-lavender-bg);
+  color: var(--color-lavender-ink);
+}
+
+.sidebar-edge-handle svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 320ms var(--clay-spring);
+}
+
+.sidebar-edge-handle.collapsed svg {
+  transform: rotate(180deg);
+}
+
+.sidebar-edge-handle:hover {
+  background: var(--clay-card-pink-bg);
+  color: var(--color-text-strong);
+  transform: scaleY(1.08);
+  box-shadow: var(--clay-shadow-soft-hover);
+}
+
+.sidebar-edge-handle:active {
+  transform: scaleX(1.12) scaleY(0.9);
+  box-shadow: var(--clay-shadow-soft-pressed);
+}
+
 .sidebar-backdrop {
   display: none;
 }
 
 @media (max-width: 900px) {
+  .sidebar-shell {
+    position: fixed;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    z-index: 45;
+    width: 272px;
+    max-width: calc(100vw - 32px);
+    transform: translateX(0);
+  }
+
+  .sidebar-shell.collapsed {
+    width: 272px;
+    transform: translateX(calc(-100% - 24px));
+  }
+
+  .sidebar-edge-handle {
+    display: none;
+  }
+
   .sidebar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 35;
-    background: rgba(15, 23, 42, 0.35);
-    animation: fade-in 0.15s var(--ease-out);
+    background: rgba(124, 63, 88, 0.22);
+    backdrop-filter: blur(4px);
+    animation: fade-in 0.2s ease;
   }
 }
 
-/* 问答主体：消息区可滚动，输入区固定在底部 */
+/* 问答主体：大圆角奶油粘土容器 */
 .chat-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-bg);
+  box-shadow: var(--clay-shadow-card);
+  overflow: hidden;
 }
 
 .topbar {
-  min-height: 64px;
+  min-height: 74px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 0 32px;
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
+  padding: 14px 26px;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-bg);
+  box-shadow: var(--clay-shadow-card);
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
-/* 横栏标题前的统一图标 */
 .header-icon {
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--color-primary-50);
-  font-size: 19px;
-  line-height: 1;
 }
 
-/*
- * 展开「最近对话」侧边栏：位于问答界面左上角（标题左侧），
- * 图标与 ConversationSidebar 的收起按钮互为镜像。
- */
-.expand-sidebar-button {
+/* 常驻固定位置的历史对话开关胶囊按钮 */
+.sidebar-toggle-button {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text-muted);
-  box-shadow: var(--shadow-xs);
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.expand-sidebar-button svg {
-  width: 16px;
-  height: 16px;
-}
-
-.expand-sidebar-button:hover {
-  background: var(--color-primary-50);
-  border-color: var(--color-primary-200);
-  color: var(--color-primary);
-}
-
-.page-title{
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-btn-cream-bg);
   color: var(--color-text-strong);
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: var(--clay-shadow-soft);
+  transition:
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 260ms ease,
+    color 220ms ease;
+}
+
+.sidebar-toggle-button.active {
+  background: var(--clay-card-lavender-bg);
+  color: var(--color-lavender-ink);
+  box-shadow:
+    5px 5px 12px rgba(196, 181, 253, 0.42),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.72),
+    inset -3px -3px 6px rgba(81, 53, 138, 0.12);
+}
+
+.sidebar-toggle-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.sidebar-toggle-button:hover {
+  background: var(--clay-card-pink-bg);
+  color: var(--color-text-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-soft-hover);
+}
+
+.sidebar-toggle-button:active {
+  transform: scaleX(1.05) scaleY(0.9) translateY(3px);
+  box-shadow: var(--clay-shadow-soft-pressed);
+}
+
+@media (max-width: 640px) {
+  .sidebar-toggle-button {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .sidebar-toggle-label {
+    display: none;
+  }
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-amber-strong);
+  line-height: 1.2;
 }
 
 .page-subtitle {
-  color: var(--color-text-subtle);
-  font-size: 14px;
-  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-top: 3px;
 }
 
+/* 薄荷粘土状态徽标 */
 .status-indicator {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #64748b;
-  font-size: 12px;
+  padding: 7px 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
 }
 
 .message-container {
   flex: 1;
   overflow-y: auto;
-  padding: 30px max(8%, 24px);
+  padding: 32px max(7%, 24px);
 }
 
 .history-loading {
   margin: 14vh auto 0;
+  display: inline-block;
+  width: 100%;
   text-align: center;
-  color: #64748b;
-  font-size: 14px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 700;
 }
 
+/* 欢迎 Hero 容器：48px 圆角 */
 .welcome {
-  max-width: 620px;
-  margin: 12vh auto 0;
+  max-width: 640px;
+  margin: 6vh auto 0;
+  padding: 40px 36px;
+  border-radius: var(--radius-hero-panels);
+  background: linear-gradient(145deg, #ffffff 0%, #fff7e2 60%, #fdeaf4 100%);
+  box-shadow: var(--clay-shadow-card);
   text-align: center;
+  animation: clay-pop 420ms var(--clay-spring);
 }
 
 .welcome-icon {
-  width: 62px;
-  height: 62px;
+  width: 72px;
+  height: 72px;
   display: grid;
   place-items: center;
   margin: 0 auto 22px;
-  border-radius: 12px;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 30px;
-  box-shadow: var(--shadow-primary);
+  border-radius: 26px;
+  background: var(--clay-btn-pink-bg);
+  color: #ffffff;
+  font-size: 32px;
+  box-shadow: var(--clay-shadow-pink);
+  transform: rotate(2deg);
 }
 
 .welcome h1 {
-  font-size: 26px;
-  color: var(--color-text-strong);
-  letter-spacing: -0.5px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--color-amber-strong);
+  letter-spacing: -0.01em;
 }
 
 .welcome p {
   margin: 14px auto 28px;
   color: var(--color-text-muted);
-  line-height: 1.8;
-  font-size: 14px;
+  line-height: 1.7;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .suggestion-list {
   display: grid;
-  gap: 10px;
+  gap: 16px;
 }
 
 .suggestion-list button {
-  padding: 14px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  color: var(--color-slate-600);
+  padding: 16px 22px;
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 700;
   text-align: left;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--clay-shadow-soft);
   transition:
-    transform var(--transition-fast),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    background var(--transition-fast);
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 280ms ease;
 }
 
 .suggestion-list button:hover {
-  border-color: var(--color-primary-300);
-  background: var(--color-primary-50);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  background: var(--clay-card-sky-bg);
+  color: var(--color-sky-ink);
+  box-shadow: var(--clay-shadow-soft-hover);
+  transform: translateY(-4px);
+}
+
+.suggestion-list button:active {
+  transform: scaleX(1.04) scaleY(0.92) translateY(4px);
+  box-shadow: var(--clay-shadow-soft-pressed);
 }
 
 .suggestion-list button span {
-  margin-right: 10px;
-  color: var(--color-primary);
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 12px;
+  border-radius: 10px;
+  background: var(--color-sky);
+  color: var(--color-sky-ink);
+  box-shadow: var(--clay-shadow-badge);
+  font-weight: 800;
 }
 
 .message-row {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   max-width: 900px;
-  margin: 0 auto 30px;
+  margin: 0 auto 28px;
+  animation: slide-up 300ms var(--clay-spring);
 }
 
 .message-row.user {
   flex-direction: row-reverse;
 }
 
+.message-avatar {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--clay-btn-lavender-bg);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(81, 53, 138, 0.22);
+  box-shadow:
+    5px 5px 12px rgba(196, 181, 253, 0.5),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.45),
+    inset -3px -3px 6px rgba(81, 53, 138, 0.2);
+}
+
 .message-row.user .message-avatar {
-  background: var(--color-slate-500);
-  box-shadow: var(--shadow-sm);
+  background: var(--clay-btn-pink-bg);
+  text-shadow: 0 1px 2px rgba(124, 63, 88, 0.25);
+  box-shadow: var(--clay-shadow-pink);
 }
 
 .message-body {
@@ -1423,9 +1748,11 @@ function getSelectedSourceTitle() {
 }
 
 .message-role {
-  color: var(--color-text-muted);
-  font-size: 12px;
-  margin-bottom: 9px;
+  color: var(--color-text-subtle);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  padding: 0 6px;
 }
 
 .message-row.user .message-role {
@@ -1433,83 +1760,70 @@ function getSelectedSourceTitle() {
 }
 
 .message-content {
-  padding: 14px 17px;
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  color: var(--color-slate-700);
-  font-size: 14px;
-  line-height: 1.9;
-  box-shadow: var(--shadow-sm);
+  padding: 18px 22px;
+  border-radius: 28px;
+  border: 0;
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 15px;
+  line-height: 1.8;
+  box-shadow: var(--clay-shadow-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .message-row.user .message-content {
-  background: var(--color-primary);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: var(--shadow-primary-sm);
-}
-
-.message-avatar {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--clay-btn-pink-bg);
+  color: #ffffff;
   font-weight: 600;
-  box-shadow: var(--shadow-primary-sm);
+  text-shadow: 0 1px 2px rgba(124, 63, 88, 0.18);
+  box-shadow: var(--clay-shadow-pink);
 }
 
 .thinking {
-  color: #3b82f6;
+  color: var(--color-lavender-ink);
+  font-weight: 700;
 }
 
 .typing-dots {
   animation: blink 1s infinite;
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0.2;
-  }
-}
-
-/* 回答中的引用标记 */
+/* 回答中的引用标记：天蓝粘土糖果徽标 */
 .citation-link {
-  display: inline;
-  margin: 0 2px;
-  padding: 1px 6px;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 3px;
+  padding: 2px 9px;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-50);
-  color: var(--color-primary-700);
+  border-radius: var(--radius-full);
+  background: var(--color-sky);
+  color: var(--color-sky-ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   vertical-align: baseline;
+  box-shadow: var(--clay-shadow-badge);
   transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
+    transform 260ms var(--clay-spring),
+    background 240ms ease,
+    color 240ms ease;
 }
 
 .citation-link:hover {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--clay-btn-pink-bg);
+  color: #ffffff;
+  transform: translateY(-2px);
 }
 
-.citation-link:focus-visible {
-  outline: 2px solid #3b82f6;
-  outline-offset: 2px;
+.citation-link:active {
+  transform: scaleX(1.06) scaleY(0.9) translateY(2px);
 }
 
 .citation-unavailable {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 12px;
+  font-weight: 700;
 }
 
 /* 依据说明 */
@@ -1517,91 +1831,103 @@ function getSelectedSourceTitle() {
 .evidence-warning {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 9px;
-  font-size: 12px;
-  line-height: 1.7;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.65;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .evidence-notice {
-  border: 1px solid #dbeafe;
-  background: #eff6ff;
-  color: #1e3a8a;
+  background: var(--clay-card-sky-bg);
+  color: var(--color-sky-ink);
 }
 
 .evidence-warning {
-  border: 1px solid #fde68a;
-  background: #fffbeb;
-  color: #b45309;
+  background: var(--clay-card-lemon-bg);
+  color: var(--color-lemon-ink);
 }
 
 .evidence-notice-icon {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   margin-top: 1px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #bfdbfe;
-  color: #1e40af;
-  font-size: 11px;
-  font-weight: 700;
-  font-style: normal;
+  background: var(--color-sky);
+  color: var(--color-sky-ink);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 /* 引用来源列表 */
 .sources-panel {
-  margin-top: 12px;
-  font-size: 13px;
+  margin-top: 14px;
+  font-size: 13.5px;
 }
 
 .sources-panel details {
-  border: 1px solid #e5e7eb;
-  border-radius: 9px;
-  background: white;
-  padding: 12px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--clay-card-lavender-bg);
+  padding: 16px 20px;
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .sources-panel summary {
   cursor: pointer;
-  color: #1e40af;
-  font-weight: 600;
+  color: var(--color-lavender-ink);
+  font-weight: 800;
 }
 
 .source-card {
-  padding: 13px 0;
-  border-bottom: 1px solid #e5e7eb;
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: var(--clay-shadow-badge);
+  transition: transform 280ms var(--clay-spring), background 240ms ease;
 }
 
-.source-card:last-child {
-  border-bottom: 0;
+.source-card:hover {
+  transform: translateY(-2px);
 }
 
 .source-card-active {
-  background: #f5f7ff;
-  border-radius: 8px;
-  padding: 13px 10px;
+  background: var(--clay-card-white-bg);
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .source-heading {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: #334155;
+  color: var(--color-text-strong);
 }
 
 .source-score {
-  color: #64748b;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
   font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .source-content {
-  margin-top: 9px;
-  color: #64748b;
+  margin-top: 10px;
+  color: var(--color-text);
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1610,99 +1936,118 @@ function getSelectedSourceTitle() {
 .source-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 9px;
-  color: #94a3b8;
-  font-size: 11px;
+  gap: 8px 14px;
+  margin-top: 10px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .source-open-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 10px;
-  padding: 6px 10px;
-  border: 1px solid #dbeafe;
-  border-radius: 6px;
-  background: #f5f7ff;
-  color: #1e40af;
-  font-size: 12px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-btn-sky-bg);
+  color: var(--color-sky-ink);
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: var(--clay-shadow-soft);
+  transition:
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring);
 }
 
 .source-open-button:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-soft-hover);
 }
 
-/* 原文详情 */
+.source-open-button:active {
+  transform: scaleX(1.04) scaleY(0.92) translateY(3px);
+}
+
+/* 原文详情：粉彩粘土卡片 */
 .source-detail {
-  margin-top: 12px;
-  padding: 16px;
-  border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  background: #f8faff;
-  box-shadow: 0 3px 12px rgba(30, 64, 175, 0.06);
+  margin-top: 16px;
+  padding: 22px 24px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--clay-card-sky-bg);
+  box-shadow: var(--clay-shadow-card);
+  animation: slide-up 300ms var(--clay-spring);
 }
 
 .source-detail-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .source-detail-label {
-  color: #1e40af;
-  font-size: 11px;
-  font-weight: 700;
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-lavender);
+  color: var(--color-lavender-ink);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .source-detail-title {
-  margin-top: 5px;
-  color: #1e293b;
-  font-size: 14px;
-  font-weight: 700;
+  margin-top: 8px;
+  color: var(--color-amber-strong);
+  font-size: 16px;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .source-close-button {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 6px;
-  background: #dbeafe;
-  color: #1e40af;
-  font-size: 21px;
+  border-radius: 14px;
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 20px;
+  font-weight: 800;
   line-height: 1;
   cursor: pointer;
+  box-shadow: var(--clay-shadow-soft);
+  transition: transform 280ms var(--clay-spring), background 240ms ease;
 }
 
 .source-close-button:hover {
-  background: #bfdbfe;
+  background: var(--clay-card-peach-bg);
+  color: var(--color-peach-ink);
+  transform: translateY(-2px);
 }
 
 .source-detail-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
 .open-file-button {
-  padding: 5px 11px;
-  border: 1px solid #bfdbfe;
-  border-radius: 7px;
-  background: #eff6ff;
-  color: #1e3a8a;
-  font-size: 12px;
-  cursor: pointer;
-  white-space: nowrap;
+  padding: 8px 16px;
+  background: var(--clay-btn-cream-bg);
+  color: var(--color-sky-ink);
+  font-size: 13px;
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .open-file-button:hover:not(:disabled) {
-  background: #dbeafe;
+  background: #ffffff;
+  box-shadow: var(--clay-shadow-soft-hover);
 }
 
 .open-file-button:disabled {
@@ -1711,17 +2056,20 @@ function getSelectedSourceTitle() {
 }
 
 .position-hint {
-  color: #b45309;
+  color: var(--color-lemon-ink);
+  font-weight: 700;
 }
 
 .file-message {
-  margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: #fffbeb;
-  color: #b45309;
-  font-size: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--clay-card-lemon-bg);
+  color: var(--color-lemon-ink);
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.6;
+  box-shadow: var(--clay-shadow-badge);
   overflow-wrap: anywhere;
 }
 
@@ -1729,163 +2077,173 @@ function getSelectedSourceTitle() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  margin-top: 12px;
-  color: #64748b;
-  font-size: 11px;
+  margin-top: 14px;
+  color: var(--color-sky-ink);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
   overflow-wrap: anywhere;
 }
 
 .source-detail-content {
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
-  color: #334155;
-  font-size: 13px;
-  line-height: 1.9;
+  margin-top: 16px;
+  padding: 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 14px;
+  line-height: 1.85;
+  box-shadow: var(--clay-shadow-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-/* 命中片段前后文 */
 .context-status {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #64748b;
-  font-size: 12px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.7;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .context-status.error {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--clay-card-peach-bg);
+  color: var(--color-peach-ink);
 }
 
 .context-fallback {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed #fecaca;
-  color: #334155;
-  font-size: 13px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(155, 34, 66, 0.2);
+  color: var(--color-text-strong);
+  font-size: 13.5px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .context-list {
   display: grid;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 14px;
+  margin-top: 16px;
 }
 
 .context-chunk {
-  padding: 12px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .context-chunk.match {
-  border-color: #93c5fd;
-  background: #eff6ff;
-  box-shadow: 0 2px 8px rgba(30, 64, 175, 0.08);
+  background: var(--clay-card-mint-bg);
+  box-shadow:
+    6px 6px 14px rgba(15, 95, 72, 0.1),
+    -4px -4px 12px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 7px rgba(255, 255, 255, 0.72),
+    inset -3px -3px 6px rgba(15, 95, 72, 0.1);
 }
 
 .context-chunk.prev,
 .context-chunk.next {
-  opacity: 0.92;
+  opacity: 0.9;
 }
 
 .context-chunk-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .context-role {
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #f1f5f9;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream);
+  color: var(--color-amber-strong);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .context-chunk.match .context-role {
-  background: #1e40af;
-  color: #ffffff;
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
 }
 
 .context-index {
-  color: #64748b;
-  font-size: 11px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .context-pos {
-  color: #94a3b8;
-  font-size: 11px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .context-chunk-body {
-  color: #334155;
-  font-size: 13px;
+  color: var(--color-text-strong);
+  font-size: 14px;
   line-height: 1.85;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .source-detail-footer {
-  margin-top: 10px;
-  color: #94a3b8;
-  font-size: 11px;
+  margin-top: 14px;
+  color: var(--color-sky-ink);
+  opacity: 0.78;
+  font-size: 12px;
   line-height: 1.6;
 }
 
 .error-banner {
-  margin: 0 8% 10px;
-  padding: 11px 14px;
-  border: 1px solid var(--color-danger-100);
-  border-radius: var(--radius-md);
-  background: var(--color-danger-50);
-  color: var(--color-danger-600);
-  font-size: 13px;
+  margin: 0 7% 12px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--clay-card-peach-bg);
+  color: var(--color-peach-ink);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .input-area {
   flex-shrink: 0;
-  padding: 18px 8% 20px;
-  background:
-    linear-gradient(180deg, rgba(248, 250, 252, 0), #ffffff 40%);
-  border-top: 1px solid var(--color-border);
+  padding: 18px max(7%, 24px) 22px;
+  background: linear-gradient(180deg, rgba(255, 250, 236, 0.25) 0%, rgba(255, 248, 226, 0.92) 45%);
 }
 
+/* 凹陷粘土输入框容器 */
 .input-box {
   display: flex;
   align-items: flex-end;
-  gap: 12px;
+  gap: 14px;
   max-width: 900px;
   margin: 0 auto;
-  padding: 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  box-shadow: var(--shadow-md);
+  padding: 12px 14px 12px 20px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--clay-input-bg);
+  box-shadow: var(--clay-shadow-input);
   transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow 300ms var(--clay-spring),
+    background 260ms ease;
 }
 
 .input-box:focus-within {
-  border-color: var(--color-primary-400);
-  box-shadow:
-    0 0 0 2px var(--color-slate-50),
-    0 0 0 4px var(--color-focus);
+  background: #ffffff;
+  box-shadow: var(--clay-shadow-input-focus);
 }
 
 .input-box textarea {
@@ -1895,61 +2253,78 @@ function getSelectedSourceTitle() {
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--color-slate-800);
+  color: var(--color-text-strong);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.6;
+  padding: 6px 0;
 }
 
 .input-box textarea::placeholder {
   color: var(--color-text-subtle);
+  font-weight: 400;
 }
 
 .send-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 18px;
+  padding: 13px 26px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.stop-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 13px 24px;
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
-  font-weight: 600;
-  box-shadow: var(--shadow-primary-sm);
+  border-radius: var(--radius-buttons);
+  background: var(--clay-btn-danger-bg);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  text-shadow: 0 1px 2px rgba(155, 34, 66, 0.22);
+  box-shadow: var(--clay-shadow-danger);
   transition:
-    transform var(--transition-fast),
-    filter var(--transition-fast),
-    box-shadow var(--transition-fast);
-  white-space: nowrap;
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring);
 }
 
-.send-button:hover:not(:disabled) {
-  filter: brightness(1.07);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-primary);
+.stop-button:hover {
+  transform: translateY(-2px);
 }
 
-.send-button:active:not(:disabled) {
-  transform: translateY(0);
+.stop-button:active {
+  transform: scaleX(1.04) scaleY(0.94) translateY(2px);
 }
 
 .send-button:disabled {
-  background: var(--color-primary-200);
-  box-shadow: none;
+  opacity: 0.5;
+  box-shadow: var(--clay-shadow-badge);
   cursor: not-allowed;
 }
 
 .input-hint {
   max-width: 900px;
-  margin: 10px auto 0;
+  margin: 12px auto 0;
   color: var(--color-text-subtle);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
   text-align: center;
 }
 
 @media (max-width: 760px) {
+  .main-panel {
+    gap: 12px;
+  }
+
   .topbar {
-    padding: 0 18px;
+    padding: 12px 18px;
+    border-radius: 24px;
   }
 
   .message-container {
@@ -1965,19 +2340,21 @@ function getSelectedSourceTitle() {
   }
 
   .source-detail {
-    padding: 12px;
+    padding: 16px;
   }
 
   .context-chunk {
-    padding: 10px 11px;
+    padding: 12px 14px;
   }
 
   .welcome {
-    margin-top: 8vh;
+    margin-top: 3vh;
+    padding: 28px 20px;
+    border-radius: 32px;
   }
 
   .welcome h1 {
-    font-size: 21px;
+    font-size: 22px;
   }
 }
 </style>

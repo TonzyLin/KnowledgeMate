@@ -1,40 +1,55 @@
 
 <script setup lang="ts">
 import AppIcon from '../components/AppIcon.vue'
-import { computed, onMounted, ref } from 'vue'
-import { getAgentTools, streamAgent } from '../api/agent'
-import type { AgentEvent, AgentStep, AgentToolInfo } from '../api/agent'
+import {
+  computed,
+  nextTick,
+  onActivated,
+  onDeactivated,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from 'vue'
+import {
+  activeRun,
+  activeRunId,
+  clearFinishedAgentRuns,
+  deleteAgentRun,
+  draftQuestion,
+  ensureAgentUserScope,
+  isActiveRunRunning,
+  isAgentRunning,
+  loadAgentTools,
+  runningRunId,
+  runs,
+  selectAgentRun,
+  setAgentViewActive,
+  startAgentRun,
+  stopAgentRun,
+  tools,
+  toolsLoading,
+} from '../stores/agentStore'
+import type { AgentRunRecord, AgentRunState } from '../stores/agentStore'
 
-type RunState =
-  | 'idle'
-  | 'thinking'
-  | 'tool'
-  | 'summarizing'
-  | 'done'
-  | 'error'
-  | 'aborted'
-
-const question = ref('')
-const running = ref(false)
-const state = ref<RunState>('idle')
-const steps = ref<AgentStep[]>([])
-const answer = ref('')
-const errorMessage = ref('')
-const elapsedMs = ref(0)
-const toolCalls = ref(0)
-const stoppedReason = ref('')
-const tools = ref<AgentToolInfo[]>([])
-const toolsLoading = ref(false)
+defineOptions({ name: 'AgentView' })
 
 const composer = ref<HTMLTextAreaElement | null>(null)
-
-let controller: AbortController | null = null
+const bodyContainer = ref<HTMLElement | null>(null)
 
 const examples = [
   '我的知识库里有哪些文档？',
   '总结一下知识库中关于配置的说明',
   '默认端口是多少？给出出处',
 ]
+
+const state = computed<AgentRunState>(() => activeRun.value?.state ?? 'idle')
+const steps = computed(() => activeRun.value?.steps ?? [])
+const answer = computed(() => activeRun.value?.answer ?? '')
+const errorMessage = computed(() => activeRun.value?.errorMessage ?? '')
+const elapsedMs = computed(() => activeRun.value?.elapsedMs ?? 0)
+const toolCalls = computed(() => activeRun.value?.toolCalls ?? 0)
+const stoppedReason = computed(() => activeRun.value?.stoppedReason ?? '')
 
 const statusText = computed(() => {
   switch (state.value) {
@@ -56,166 +71,86 @@ const statusText = computed(() => {
 })
 
 const canSend = computed(
-  () => question.value.trim().length > 0 && !running.value,
+  () => draftQuestion.value.trim().length > 0 && !isAgentRunning.value,
 )
 
-onMounted(loadTools)
+const hasFinishedRuns = computed(() =>
+  runs.value.some((item) => item.id !== runningRunId.value),
+)
 
-async function loadTools() {
-  toolsLoading.value = true
-
-  try {
-    tools.value = await getAgentTools()
-  } catch (error) {
-    console.warn('加载工具清单失败：', error)
-  } finally {
-    toolsLoading.value = false
-  }
-}
-
-function useExample(text: string) {
-  question.value = text
-  composer.value?.focus()
-}
-
-function handleToolStart(event: AgentEvent) {
-  state.value = 'tool'
-
-  steps.value.push({
-    index: event.step ?? steps.value.length + 1,
-    tool: event.tool || '未知工具',
-    arguments: event.arguments || {},
-    status: 'running',
-    summary: '执行中…',
-    duration_ms: 0,
+function scrollToBottom() {
+  nextTick(() => {
+    if (bodyContainer.value) {
+      bodyContainer.value.scrollTop = bodyContainer.value.scrollHeight
+    }
   })
 }
 
-function handleToolEnd(event: AgentEvent) {
-  const step = [...steps.value]
-    .reverse()
-    .find(
-      (item) =>
-        item.tool === event.tool &&
-        item.index === (event.step ?? item.index) &&
-        item.status === 'running',
-    )
-
-  if (!step) return
-
-  step.status = event.status === 'error' ? 'error' : 'success'
-  step.summary = event.summary || ''
-  step.duration_ms = event.duration_ms ?? 0
-  step.error =
-    typeof event.error === 'string' ? event.error : null
-
-  elapsedMs.value = event.elapsed_ms ?? elapsedMs.value
-}
-
-function handleEvent(event: AgentEvent) {
-  switch (event.type) {
-    case 'start':
-      elapsedMs.value = 0
-      break
-
-    case 'status':
-      if (event.state === 'thinking') {
-        state.value = 'thinking'
-      } else if (event.state === 'summarizing') {
-        state.value = 'summarizing'
-      }
-
-      elapsedMs.value = event.elapsed_ms ?? elapsedMs.value
-      break
-
-    case 'tool_start':
-      handleToolStart(event)
-      break
-
-    case 'tool_end':
-      handleToolEnd(event)
-      break
-
-    case 'token':
-      if (typeof event.content === 'string') {
-        answer.value += event.content
-      }
-      break
-
-    case 'done':
-      if (typeof event.answer === 'string') {
-        answer.value = event.answer
-      }
-
-      if (Array.isArray(event.steps)) {
-        steps.value = event.steps
-      }
-
-      toolCalls.value = event.tool_calls ?? steps.value.length
-      elapsedMs.value = event.elapsed_ms ?? elapsedMs.value
-      stoppedReason.value = event.stopped_reason || ''
-      state.value = 'done'
-      break
-
-    case 'error': {
-      const message =
-        typeof event.error === 'string'
-          ? event.error
-          : event.error?.message || '智能助手执行失败'
-
-      errorMessage.value = message
-      state.value = 'error'
-      break
+watch(
+  () => [
+    activeRun.value?.steps.length,
+    activeRun.value?.answer.length,
+    activeRun.value?.state,
+  ],
+  () => {
+    if (isActiveRunRunning.value) {
+      scrollToBottom()
     }
+  },
+)
 
-    default:
-      break
-  }
+onMounted(() => {
+  ensureAgentUserScope()
+  setAgentViewActive(true)
+  loadAgentTools()
+})
+
+onActivated(() => {
+  ensureAgentUserScope()
+  setAgentViewActive(true)
+  loadAgentTools()
+})
+
+onDeactivated(() => {
+  setAgentViewActive(false)
+})
+
+onUnmounted(() => {
+  setAgentViewActive(false)
+})
+
+function useExample(text: string) {
+  draftQuestion.value = text
+  composer.value?.focus()
 }
 
-async function runAgent() {
+function runAgent() {
   if (!canSend.value) return
-
-  running.value = true
-  state.value = 'thinking'
-  steps.value = []
-  answer.value = ''
-  errorMessage.value = ''
-  elapsedMs.value = 0
-  toolCalls.value = 0
-  stoppedReason.value = ''
-
-  controller = new AbortController()
-
-  try {
-    await streamAgent(question.value.trim(), handleEvent, controller.signal)
-  } catch (error) {
-    if ((error as Error).name === 'AbortError') {
-      state.value = 'aborted'
-      return
-    }
-
-    errorMessage.value =
-      error instanceof Error ? error.message : '智能助手执行失败'
-    state.value = 'error'
-  } finally {
-    running.value = false
-    controller = null
-  }
+  void startAgentRun()
 }
 
-function stopAgent() {
-  controller?.abort()
+function rerunActive() {
+  if (!activeRun.value || isAgentRunning.value) return
+  void startAgentRun(activeRun.value.question)
 }
 
-function resetRun() {
-  steps.value = []
-  answer.value = ''
-  errorMessage.value = ''
-  elapsedMs.value = 0
-  toolCalls.value = 0
-  stoppedReason.value = ''
-  state.value = 'idle'
+function startNewQuestion() {
+  selectAgentRun(null)
+  nextTick(() => {
+    composer.value?.focus()
+  })
+}
+
+function runChipLabel(item: AgentRunRecord): string {
+  const cleaned = item.question.replace(/\s+/g, ' ').trim()
+  return cleaned.length > 18 ? `${cleaned.slice(0, 18)}…` : cleaned
+}
+
+function stepStatusLabel(status: string): string {
+  if (status === 'running') return '执行中'
+  if (status === 'error') return '失败'
+  if (status === 'aborted') return '已中止'
+  return '完成'
 }
 
 function formatArguments(arguments_: Record<string, unknown>): string {
@@ -275,7 +210,7 @@ function handleKeydown(event: KeyboardEvent) {
       </div>
     </header>
 
-    <div class="agent-body">
+    <div ref="bodyContainer" class="agent-body">
       <section class="tool-panel">
         <div class="tool-panel-title">
           可用工具
@@ -305,7 +240,62 @@ function handleKeydown(event: KeyboardEvent) {
       </section>
 
       <section class="run-panel">
-        <div v-if="state === 'idle'" class="placeholder">
+        <div v-if="runs.length" class="history-bar">
+          <div class="history-label">最近任务</div>
+
+          <div class="history-list">
+            <div
+              v-for="item in runs"
+              :key="item.id"
+              class="history-chip"
+              :class="{ active: activeRunId === item.id }"
+              :title="item.question"
+              @click="selectAgentRun(item.id)"
+            >
+              <span
+                class="status-dot small"
+                :class="{
+                  pending: item.id === runningRunId,
+                  success: item.state === 'done',
+                  failed: item.state === 'error',
+                  aborted: item.state === 'aborted',
+                }"
+              />
+              <span class="history-chip-text">{{ runChipLabel(item) }}</span>
+              <button
+                v-if="item.id !== runningRunId"
+                type="button"
+                class="history-chip-close"
+                aria-label="删除此记录"
+                @click.stop="deleteAgentRun(item.id)"
+              >
+                <AppIcon name="close" :size="12" />
+              </button>
+            </div>
+          </div>
+
+          <div class="history-actions">
+            <button
+              v-if="activeRun"
+              type="button"
+              class="history-action-btn"
+              @click="startNewQuestion"
+            >
+              <AppIcon name="plus" :size="13" />
+              新提问
+            </button>
+            <button
+              v-if="hasFinishedRuns"
+              type="button"
+              class="history-action-btn subtle"
+              @click="clearFinishedAgentRuns"
+            >
+              清空记录
+            </button>
+          </div>
+        </div>
+
+        <div v-if="!activeRun || state === 'idle'" class="placeholder">
           <div class="placeholder-icon"><AppIcon name="bot" :size="30" /></div>
           <h2>描述你想了解的内容</h2>
           <p>助手会先规划步骤，再选择合适工具检索你的知识库。</p>
@@ -324,13 +314,19 @@ function handleKeydown(event: KeyboardEvent) {
         </div>
 
         <template v-else>
+          <div class="question-banner">
+            <span class="question-tag">提问</span>
+            <div class="question-text">{{ activeRun.question }}</div>
+          </div>
+
           <div class="status-line">
             <span
               class="status-dot"
               :class="{
-                pending: running,
+                pending: isActiveRunRunning,
                 success: state === 'done',
                 failed: state === 'error',
+                aborted: state === 'aborted',
               }"
             />
 
@@ -356,13 +352,7 @@ function handleKeydown(event: KeyboardEvent) {
                 <span class="step-tool">{{ step.tool }}</span>
 
                 <span class="step-status">
-                  {{
-                    step.status === 'running'
-                      ? '执行中'
-                      : step.status === 'error'
-                        ? '失败'
-                        : '完成'
-                  }}
+                  {{ stepStatusLabel(step.status) }}
                 </span>
 
                 <span class="step-duration">
@@ -389,18 +379,31 @@ function handleKeydown(event: KeyboardEvent) {
             <div class="answer-content">{{ answer }}</div>
           </div>
 
-          <div v-else-if="running && state !== 'tool'" class="answer-pending">
+          <div v-else-if="isActiveRunRunning && state !== 'tool'" class="answer-pending">
             正在生成回答…
           </div>
 
-          <button
-            v-if="state === 'aborted'"
-            class="reset-button"
-            type="button"
-            @click="resetRun"
+          <div
+            v-if="state === 'done' || state === 'error' || state === 'aborted'"
+            class="run-footer-actions"
           >
-            清空结果
-          </button>
+            <button
+              v-if="state === 'error' || state === 'aborted'"
+              class="reset-button"
+              type="button"
+              :disabled="isAgentRunning"
+              @click="rerunActive"
+            >
+              重新执行
+            </button>
+            <button
+              class="reset-button"
+              type="button"
+              @click="startNewQuestion"
+            >
+              新建提问
+            </button>
+          </div>
         </template>
       </section>
     </div>
@@ -408,11 +411,11 @@ function handleKeydown(event: KeyboardEvent) {
     <footer class="composer">
       <textarea
         ref="composer"
-        v-model="question"
+        v-model="draftQuestion"
         class="composer-input"
         rows="2"
         placeholder="例如：我的知识库里有哪些文档？总结一下关于部署的说明"
-        :disabled="running"
+        :disabled="isAgentRunning"
         @keydown="handleKeydown"
       />
 
@@ -420,10 +423,10 @@ function handleKeydown(event: KeyboardEvent) {
         <span class="composer-hint">Ctrl / ⌘ + Enter 发送</span>
 
         <button
-          v-if="running"
+          v-if="isAgentRunning"
           class="stop-button"
           type="button"
-          @click="stopAgent"
+          @click="stopAgentRun"
         >
           中止
         </button>
@@ -434,7 +437,7 @@ function handleKeydown(event: KeyboardEvent) {
           :disabled="!canSend"
           @click="runAgent"
         >
-          {{ running ? '执行中…' : '开始执行' }}
+          {{ isAgentRunning ? '执行中…' : '开始执行' }}
         </button>
       </div>
     </footer>
@@ -447,221 +450,260 @@ function handleKeydown(event: KeyboardEvent) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--color-slate-50);
+  gap: 18px;
+  background: transparent;
 }
 
 .agent-header {
   flex-shrink: 0;
-  min-height: 64px;
+  min-height: 74px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 0 32px;
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
+  padding: 14px 26px;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-bg);
+  box-shadow: var(--clay-shadow-card);
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
-/* 横栏标题前的统一图标 */
 .header-icon {
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--color-primary-50);
-  font-size: 19px;
-  line-height: 1;
 }
 
-.agent-header h1{
-  margin: 0 0 4px;
-  font-size: 20px;
-  color: var(--color-text-strong);
-  font-weight: 600;
+.agent-header h1 {
+  margin: 0 0 3px;
+  font-size: 22px;
+  color: var(--color-amber-strong);
+  font-weight: 800;
   letter-spacing: -0.01em;
 }
 
 .agent-header p {
   margin: 0;
-  color: var(--color-text-subtle);
-  font-size: 12.5px;
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .header-meta {
   display: flex;
-  gap: 16px;
+  gap: 10px;
   flex-wrap: wrap;
-  color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.meta-item {
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-lavender-light);
+  color: var(--color-lavender-ink);
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .meta-item strong {
-  color: var(--color-primary-700);
+  color: var(--color-text-strong);
 }
 
 .agent-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 32px 8px;
+  overflow-x: hidden;
+  margin: -10px -14px;
+  padding: 14px 14px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 
 .tool-panel {
-  padding: 16px 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+  padding: 24px 28px;
+  border: 0;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-lavender-bg);
+  box-shadow: var(--clay-shadow-card);
 }
 
 .tool-panel-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #334155;
-  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-lavender-ink);
+  margin-bottom: 14px;
   display: flex;
   gap: 10px;
   align-items: center;
 }
 
 .tool-panel-title span {
-  color: #94a3b8;
-  font-size: 11px;
-  font-weight: 400;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .tool-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .tool-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: #eff6ff;
-  color: #1e3a8a;
-  font-size: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: var(--radius-full);
+  background: var(--color-sky);
+  color: var(--color-sky-ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .tool-chip em {
-  font-family: inherit;
+  font-family: var(--font-sans);
   font-style: normal;
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #bfdbfe;
-  color: #1e3a8a;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .tool-empty {
-  color: #94a3b8;
-  font-size: 12px;
+  color: var(--color-text-subtle);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .tool-hint {
-  margin: 12px 0 0;
-  color: #94a3b8;
-  font-size: 11px;
+  margin: 14px 0 0;
+  color: var(--color-lavender-ink);
+  opacity: 0.78;
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.7;
 }
 
 .run-panel {
-  flex: 1;
-  min-height: 240px;
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  box-shadow: var(--shadow-sm);
+  flex: 1 0 auto;
+  min-height: 260px;
+  padding: 28px 32px;
+  border: 0;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-bg);
+  box-shadow: var(--clay-shadow-card);
 }
 
 .placeholder {
   text-align: center;
-  padding: 36px 12px;
+  padding: 28px 16px;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 .placeholder-icon {
-  font-size: 32px;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: var(--clay-btn-lavender-bg);
+  color: #ffffff;
+  box-shadow:
+    6px 6px 14px rgba(196, 181, 253, 0.5),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.5),
+    inset -3px -3px 6px rgba(81, 53, 138, 0.2);
+  transform: rotate(-2deg);
 }
 
 .placeholder h2 {
-  margin: 12px 0 8px;
-  font-size: 16px;
-  color: #0f172a;
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--color-amber-strong);
 }
 
 .placeholder p {
-  margin: 0 0 18px;
-  color: #64748b;
-  font-size: 13px;
+  margin: 0 0 24px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .example-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 520px;
+  gap: 14px;
+  max-width: 540px;
   margin: 0 auto;
 }
 
 .example-item {
-  padding: 10px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-subtle);
-  color: var(--color-slate-700);
-  font-size: 13px;
+  padding: 15px 20px;
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 14.5px;
+  font-weight: 700;
   text-align: left;
+  box-shadow: var(--clay-shadow-soft);
   transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast);
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 260ms ease;
 }
 
 .example-item:hover {
-  border-color: var(--color-primary-200);
-  background: var(--color-primary-50);
-  color: var(--color-primary-700);
-  transform: translateX(3px);
+  background: var(--clay-card-pink-bg);
+  color: var(--color-text-strong);
+  box-shadow: var(--clay-shadow-soft-hover);
+  transform: translateY(-3px);
+}
+
+.example-item:active {
+  transform: scaleX(1.04) scaleY(0.92) translateY(4px);
+  box-shadow: var(--clay-shadow-soft-pressed);
 }
 
 .status-line {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #475569;
-  font-size: 13px;
-  margin-bottom: 14px;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #d1d5db;
+  background: var(--color-lavender);
 }
 
 .status-dot.pending {
-  background: #1e40af;
+  background: var(--color-clay-pink-deep);
   animation: pulse 1.2s infinite;
 }
 
@@ -670,263 +712,459 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 .status-dot.failed {
-  background: #dc2626;
+  background: var(--color-peach-deep);
+}
+
+.status-dot.aborted {
+  background: var(--color-text-subtle);
+}
+
+.status-dot.small {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.history-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px dashed rgba(124, 63, 88, 0.14);
+}
+
+.history-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.history-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.history-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 240px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--clay-card-white-bg);
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--clay-shadow-badge);
+  transition:
+    transform 240ms var(--clay-spring),
+    background 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.history-chip:hover {
+  transform: translateY(-1px);
+  background: var(--clay-card-pink-bg);
+}
+
+.history-chip.active {
+  background: var(--clay-btn-lavender-bg);
+  color: #ffffff;
+  box-shadow: var(--clay-shadow-soft);
+}
+
+.history-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-chip-close {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(124, 63, 88, 0.1);
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+.history-chip.active .history-chip-close {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.history-chip-close:hover {
+  background: rgba(124, 63, 88, 0.22);
+}
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.history-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--clay-btn-cream-bg);
+  color: var(--color-text-strong);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--clay-shadow-badge);
+}
+
+.history-action-btn.subtle {
+  background: transparent;
+  color: var(--color-text-muted);
+  box-shadow: none;
+}
+
+.history-action-btn.subtle:hover {
+  color: var(--color-peach-ink);
+}
+
+.question-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: var(--clay-card-white-bg);
+  box-shadow: var(--clay-shadow-soft);
+}
+
+.question-tag {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-lavender-light);
+  color: var(--color-lavender-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.question-text {
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.run-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.run-footer-actions .reset-button {
+  margin-top: 0;
+}
+
+.reset-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.step-card.aborted .step-status {
+  background: var(--color-cream);
+  color: var(--color-text-muted);
 }
 
 @keyframes pulse {
   0%,
   100% {
     opacity: 1;
+    transform: scale(1);
   }
   50% {
-    opacity: 0.35;
+    opacity: 0.45;
+    transform: scale(0.85);
   }
 }
 
 .status-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #b45309;
-  font-size: 11px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-lemon);
+  color: var(--color-lemon-ink);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .step-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin-bottom: 22px;
 }
 
 .step-card {
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-primary-500);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-  background: var(--color-bg);
-  box-shadow: var(--shadow-xs);
-  transition: box-shadow var(--transition-fast);
+  border: 0;
+  border-radius: 24px;
+  padding: 18px 22px;
+  background: var(--clay-card-white-bg);
+  box-shadow: var(--clay-shadow-soft);
+  transition:
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring);
 }
 
 .step-card:hover {
-  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-soft-hover);
 }
 
 .step-card.error {
-  border-left-color: var(--color-danger-600);
-  background: var(--color-danger-50);
+  background: var(--clay-card-peach-bg);
 }
 
 .step-head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .step-index {
-  color: #94a3b8;
+  display: inline-grid;
+  place-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream);
+  color: var(--color-amber-strong);
+  font-weight: 800;
+  font-size: 12px;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .step-tool {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #1e3a8a;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--color-lavender-ink);
+  font-weight: 700;
 }
 
 .step-status {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #dbeafe;
-  color: #1e3a8a;
-  font-size: 11px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--clay-shadow-badge);
+}
+
+.step-card.running .step-status {
+  background: var(--color-lemon);
+  color: var(--color-lemon-ink);
 }
 
 .step-card.error .step-status {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-peach);
+  color: var(--color-peach-ink);
 }
 
 .step-duration {
   margin-left: auto;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .step-args {
-  margin-top: 8px;
-  color: #64748b;
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--clay-input-bg);
+  box-shadow: var(--clay-shadow-input);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
 
 .step-summary {
-  margin-top: 6px;
-  color: #334155;
-  font-size: 12px;
+  margin-top: 10px;
+  color: var(--color-text-strong);
+  font-size: 14px;
   line-height: 1.7;
 }
 
 .step-summary.error {
-  color: #b91c1c;
+  color: var(--color-peach-ink);
+  font-weight: 700;
 }
 
 .error-box {
-  padding: 12px 14px;
-  border: 1px solid var(--color-danger-100);
-  border-radius: var(--radius-md);
-  background: var(--color-danger-50);
-  color: var(--color-danger-700);
-  font-size: 13px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--clay-card-peach-bg);
+  color: var(--color-peach-ink);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .answer-box {
-  margin-top: 8px;
-  padding: 16px;
-  border: 1px solid var(--color-primary-100);
-  border-radius: var(--radius-lg);
-  background: var(--color-primary-50);
+  margin-top: 12px;
+  padding: 24px 26px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--clay-card-mint-bg);
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .answer-label {
-  color: var(--color-primary-700);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  margin-bottom: 10px;
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .answer-content {
-  color: var(--color-slate-800);
-  font-size: 14px;
+  color: var(--color-text-strong);
+  font-size: 15px;
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .answer-pending {
-  color: #94a3b8;
-  font-size: 13px;
+  color: var(--color-lavender-ink);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .reset-button {
-  margin-top: 14px;
-  padding: 8px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-  color: #475569;
-  font-size: 12px;
-  cursor: pointer;
+  margin-top: 16px;
+  padding: 10px 20px;
+  background: var(--clay-btn-cream-bg);
+  color: var(--color-text-strong);
+  font-size: 14px;
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .composer {
   flex-shrink: 0;
-  padding: 14px 32px 20px;
-  background: rgba(255, 255, 255, 0.94);
-  border-top: 1px solid var(--color-border);
+  padding: 18px 24px 20px;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-bg);
+  box-shadow: var(--clay-shadow-card);
 }
 
 .composer-input {
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-slate-800);
-  font-size: 14px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: var(--radius-inputs);
+  background: var(--clay-input-bg);
+  color: var(--color-text-strong);
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.6;
   resize: none;
   box-sizing: border-box;
   font-family: inherit;
+  box-shadow: var(--clay-shadow-input);
   transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow 300ms var(--clay-spring),
+    background 260ms ease;
+}
+
+.composer-input::placeholder {
+  color: var(--color-text-subtle);
+  font-weight: 400;
 }
 
 .composer-input:focus {
   outline: none;
-  border-color: var(--color-primary-500);
-  box-shadow:
-    0 0 0 2px var(--color-slate-50),
-    0 0 0 4px var(--color-focus);
+  background: #ffffff;
+  box-shadow: var(--clay-shadow-input-focus);
 }
 
 .composer-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 14px;
+  margin-top: 14px;
 }
 
 .composer-hint {
-  color: #94a3b8;
-  font-size: 11px;
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
+  font-weight: 700;
   margin-right: auto;
 }
 
 .stop-button {
-  padding: 9px 16px;
-  border: 1px solid #fca5a5;
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-danger-700);
-  font-size: 13px;
-  font-weight: 600;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.stop-button:hover {
-  background: var(--color-danger-50);
-  border-color: var(--color-danger-600);
+  padding: 12px 22px;
+  background: var(--clay-btn-danger-bg);
+  color: #ffffff;
+  font-size: 14px;
+  text-shadow: 0 1px 2px rgba(155, 34, 66, 0.22);
+  box-shadow: var(--clay-shadow-danger);
 }
 
 .send-button {
-  padding: 9px 22px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: var(--shadow-primary-sm);
-  transition:
-    transform var(--transition-fast),
-    filter var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.send-button:hover:not(:disabled) {
-  filter: brightness(1.07);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-primary);
-}
-
-.send-button:active:not(:disabled) {
-  transform: translateY(0);
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .send-button:disabled {
-  opacity: 0.55;
-  box-shadow: none;
+  opacity: 0.5;
+  box-shadow: var(--clay-shadow-badge);
   cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .agent-body {
+    margin: -8px -8px;
+    padding: 12px 8px 20px;
+  }
 }
 
 @media (max-width: 760px) {
   .agent-header {
     flex-direction: column;
     align-items: flex-start;
-    padding: 18px;
+    padding: 16px 18px;
+    border-radius: 24px;
   }
 
-  .agent-body {
-    padding: 16px;
-  }
-
+  .tool-panel,
+  .run-panel,
   .composer {
-    padding: 12px 16px 16px;
+    padding: 18px;
+    border-radius: 24px;
   }
 }
 </style>

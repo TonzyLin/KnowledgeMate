@@ -1,13 +1,18 @@
 
+import logging
 from datetime import datetime, timezone
 from typing import AsyncIterator
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.session import AsyncSessionLocal
 from app.models.conversation import Conversation
 from app.repositories.conversation_repository import ConversationRepository
 from app.rag.chain import generate_answer, stream_answer
 from app.schemas.chat import SourceResponse
+
+
+logger = logging.getLogger(__name__)
 
 
 class ChatService:
@@ -174,7 +179,7 @@ class ChatService:
 
     @staticmethod
     async def ask_stream(
-        db: AsyncSession,
+        db: AsyncSession | None,
         question: str,
         user_id: str,
         top_k: int = 5,
@@ -183,46 +188,64 @@ class ChatService:
         """
         流式问答：
 
-        1. 创建或获取会话。
-        2. 保存用户问题。
-        3. 逐步返回模型生成内容。
-        4. 收到 done 事件后保存完整 AI 回答和来源。
+        1. 创建或获取会话并保存用户问题（短事务，随即释放数据库连接）。
+        2. 逐步返回模型生成内容。
+        3. 收到 done 事件后打开短事务保存完整 AI 回答和来源。
         """
 
-        conversation = None
-        user_sequence = None
+        resolved_conversation_id: str | None = None
+        user_sequence: int | None = None
+        history: list[dict] = []
 
         try:
-            conversation, history = (
-                await ChatService._get_or_create_conversation(
-                    db=db,
-                    user_id=user_id,
-                    conversation_id=conversation_id,
-                    question=question,
+            async def _prepare(session: AsyncSession) -> tuple[str, list[dict], int]:
+                conversation, conv_history = (
+                    await ChatService._get_or_create_conversation(
+                        db=session,
+                        user_id=user_id,
+                        conversation_id=conversation_id,
+                        question=question,
+                    )
                 )
-            )
 
-            user_sequence = await ConversationRepository.get_next_sequence(
-                db=db,
-                conversation_id=conversation.id,
-            )
+                seq = await ConversationRepository.get_next_sequence(
+                    db=session,
+                    conversation_id=conversation.id,
+                )
 
-            await ConversationRepository.add_message(
-                db=db,
-                conversation_id=conversation.id,
-                role="user",
-                content=question,
-                sequence=user_sequence,
-            )
+                await ConversationRepository.add_message(
+                    db=session,
+                    conversation_id=conversation.id,
+                    role="user",
+                    content=question,
+                    sequence=seq,
+                )
 
-            # 先提交用户问题，避免流式生成期间消息尚未持久化。
-            conversation.updated_at = datetime.now(timezone.utc)
+                conversation.updated_at = datetime.now(timezone.utc)
+                await session.commit()
+                return conversation.id, conv_history, seq
 
-            await db.commit()
+            if db is not None:
+                try:
+                    resolved_conversation_id, history, user_sequence = (
+                        await _prepare(db)
+                    )
+                except Exception:
+                    await db.rollback()
+                    raise
+            else:
+                async with AsyncSessionLocal() as session:
+                    try:
+                        resolved_conversation_id, history, user_sequence = (
+                            await _prepare(session)
+                        )
+                    except Exception:
+                        await session.rollback()
+                        raise
 
             yield {
                 "type": "conversation",
-                "conversation_id": conversation.id,
+                "conversation_id": resolved_conversation_id,
             }
 
             async for event in stream_answer(
@@ -231,9 +254,7 @@ class ChatService:
                 top_k=top_k,
                 conversation_history=history,
             ):
-
                 if event.get("type") == "done":
-
                     answer = event.get("answer") or ""
 
                     # 保留完整的 RAG 来源信息
@@ -243,38 +264,72 @@ class ChatService:
 
                     assistant_sequence = user_sequence + 1
 
-                    await ConversationRepository.add_message(
-                        db=db,
-                        conversation_id=conversation.id,
-                        role="assistant",
-                        content=answer,
-                        sequence=assistant_sequence,
-                        sources=sources,
-                    )
+                    async def _save_assistant(session: AsyncSession) -> None:
+                        await ConversationRepository.add_message(
+                            db=session,
+                            conversation_id=resolved_conversation_id,
+                            role="assistant",
+                            content=answer,
+                            sequence=assistant_sequence,
+                            sources=sources,
+                        )
 
-                    conversation.updated_at = datetime.now(timezone.utc)
+                        conv = await ConversationRepository.get_by_id(
+                            db=session,
+                            conversation_id=resolved_conversation_id,
+                            user_id=user_id,
+                        )
+                        if conv is not None:
+                            conv.updated_at = datetime.now(timezone.utc)
 
-                    await db.commit()
+                        await session.commit()
+
+                    if db is not None:
+                        try:
+                            await _save_assistant(db)
+                        except Exception:
+                            await db.rollback()
+                            raise
+                    else:
+                        async with AsyncSessionLocal() as session:
+                            try:
+                                await _save_assistant(session)
+                            except Exception:
+                                await session.rollback()
+                                raise
 
                     yield {
                         **event,
-                        "conversation_id": conversation.id,
+                        "conversation_id": resolved_conversation_id,
                         "sources": sources,
                     }
 
                 else:
                     yield {
                         **event,
-                        "conversation_id": conversation.id,
+                        "conversation_id": resolved_conversation_id,
                     }
 
-        except Exception as exc:
-            await db.rollback()
+        except ValueError as exc:
+            logger.warning("流式问答参数或会话错误: %s", exc)
 
             yield {
                 "type": "error",
-                "message": str(exc),
-                "conversation_id": (
-                    conversation.id if conversation else None
-                ),
+                "error": {
+                    "code": "INVALID_ARGUMENT",
+                    "message": str(exc),
+                },
+                "conversation_id": resolved_conversation_id,
+            }
+
+        except Exception:
+            logger.exception("流式问答处理失败")
+
+            yield {
+                "type": "error",
+                "error": {
+                    "code": "CHAT_STREAM_ERROR",
+                    "message": "流式问答处理失败，请稍后重试",
+                },
+                "conversation_id": resolved_conversation_id,
             }

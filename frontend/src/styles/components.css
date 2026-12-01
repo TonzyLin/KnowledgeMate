@@ -1,106 +1,192 @@
 /* ============================================================
-   全局交互一致性（企业简洁风）
-   - 主行动按钮：hover 上浮 2px + 阴影升级，active 缩放 0.98
-   - 焦点环：2px 环 + 2px offset（见 style.css 的 :focus-visible）
-   说明：各视图按钮样式写在 scoped 中，这里用「重复类名」提升
-   优先级到 scoped 之上，只补齐位移与阴影，不覆盖各自的配色。
+   粘土拟态（Claymorphism）全局组件物理交互
+   - 主行动按钮：粉色纵向渐变、24px 圆角、四段内外阴影
+     hover 上浮 4px + 阴影外扩；active 横向拉宽 1.05、纵向压扁 0.9、下沉 8px
+   - 次要按钮与图标按钮：柔和奶油/薰衣草粘土按压回弹
+   - 过渡统一使用 300ms 弹簧曲线 cubic-bezier(0.34, 1.56, 0.64, 1)
    ============================================================ */
 
 button.primary-button.primary-button,
 button.upload-button.upload-button,
 button.send-button.send-button,
 button.run-button.run-button,
-button.export-button.export-button,
 button.submit-button.submit-button,
-button.retry-button.retry-button {
+button.operation-button.operation-button,
+button.new-chat-button.new-chat-button {
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-btn-pink-bg);
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(124, 63, 88, 0.24);
+  box-shadow: var(--clay-shadow-pink);
   transition:
-    transform 0.15s ease-out,
-    box-shadow 0.15s ease-out,
-    background-color 0.15s ease-out,
-    border-color 0.15s ease-out,
-    color 0.15s ease-out,
-    opacity 0.15s ease-out;
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 300ms var(--clay-spring),
+    opacity 200ms ease;
+  white-space: nowrap;
 }
 
 button.primary-button.primary-button:hover:not(:disabled),
 button.upload-button.upload-button:hover:not(:disabled),
 button.send-button.send-button:hover:not(:disabled),
 button.run-button.run-button:hover:not(:disabled),
-button.export-button.export-button:hover:not(:disabled),
 button.submit-button.submit-button:hover:not(:disabled),
-button.retry-button.retry-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+button.operation-button.operation-button:hover:not(:disabled),
+button.new-chat-button.new-chat-button:hover:not(:disabled) {
+  background: var(--clay-btn-pink-hover-bg);
+  transform: translateY(-4px);
+  box-shadow: var(--clay-shadow-pink-hover);
 }
 
 button.primary-button.primary-button:active:not(:disabled),
 button.upload-button.upload-button:active:not(:disabled),
 button.send-button.send-button:active:not(:disabled),
 button.run-button.run-button:active:not(:disabled),
-button.export-button.export-button:active:not(:disabled),
 button.submit-button.submit-button:active:not(:disabled),
-button.retry-button.retry-button:active:not(:disabled) {
-  transform: scale(0.98);
-  box-shadow: var(--shadow-xs);
+button.operation-button.operation-button:active:not(:disabled),
+button.new-chat-button.new-chat-button:active:not(:disabled) {
+  transform: scaleX(1.05) scaleY(0.9) translateY(6px);
+  box-shadow: var(--clay-shadow-pink-pressed);
 }
 
-/* 次要按钮同样提供按压反馈，但不做上浮（避免表格工具栏抖动） */
+/* 大号主按钮按规范下沉完整 8px */
+button.submit-button.submit-button:active:not(:disabled),
+button.run-button.run-button:active:not(:disabled) {
+  transform: scaleX(1.05) scaleY(0.9) translateY(8px);
+}
+
+/* 次要按钮与工具按钮：奶油/薰衣草软糖按压 */
 button.secondary-button.secondary-button,
 button.refresh-button.refresh-button,
 button.choose-button.choose-button,
-button.back-button.back-button {
+button.back-button.back-button,
+button.export-button.export-button,
+button.retry-button.retry-button,
+button.expand-button.expand-button,
+button.detail-button.detail-button,
+button.file-button.file-button,
+button.backfill-button.backfill-button,
+button.open-file-button.open-file-button,
+button.reset-button.reset-button {
+  border: 0;
+  border-radius: var(--radius-buttons);
+  font-weight: 700;
   transition:
-    transform 0.15s ease-out,
-    box-shadow 0.15s ease-out,
-    background-color 0.15s ease-out,
-    border-color 0.15s ease-out,
-    color 0.15s ease-out;
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 300ms var(--clay-spring),
+    color 240ms ease;
+  white-space: nowrap;
+}
+
+button.secondary-button.secondary-button:hover:not(:disabled),
+button.refresh-button.refresh-button:hover:not(:disabled),
+button.choose-button.choose-button:hover:not(:disabled),
+button.back-button.back-button:hover:not(:disabled),
+button.export-button.export-button:hover:not(:disabled),
+button.retry-button.retry-button:hover:not(:disabled),
+button.expand-button.expand-button:hover:not(:disabled),
+button.detail-button.detail-button:hover:not(:disabled),
+button.file-button.file-button:hover:not(:disabled),
+button.backfill-button.backfill-button:hover:not(:disabled),
+button.open-file-button.open-file-button:hover:not(:disabled),
+button.reset-button.reset-button:hover:not(:disabled) {
+  transform: translateY(-3px);
 }
 
 button.secondary-button.secondary-button:active:not(:disabled),
 button.refresh-button.refresh-button:active:not(:disabled),
 button.choose-button.choose-button:active:not(:disabled),
-button.back-button.back-button:active:not(:disabled) {
-  transform: scale(0.98);
+button.back-button.back-button:active:not(:disabled),
+button.export-button.export-button:active:not(:disabled),
+button.retry-button.retry-button:active:not(:disabled),
+button.expand-button.expand-button:active:not(:disabled),
+button.detail-button.detail-button:active:not(:disabled),
+button.file-button.file-button:active:not(:disabled),
+button.backfill-button.backfill-button:active:not(:disabled),
+button.open-file-button.open-file-button:active:not(:disabled),
+button.reset-button.reset-button:active:not(:disabled) {
+  transform: scaleX(1.04) scaleY(0.91) translateY(4px);
+  box-shadow: var(--clay-shadow-soft-pressed);
 }
 
-/* 图标按钮：hover 底色反馈 + 按压，不做位移 */
+/* 危险按钮：粉桃粘土压扁 */
+button.danger-button.danger-button,
+button.delete-button.delete-button,
+button.stop-button.stop-button {
+  border: 0;
+  border-radius: var(--radius-buttons);
+  font-weight: 700;
+  transition:
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 300ms var(--clay-spring);
+  white-space: nowrap;
+}
+
+button.danger-button.danger-button:hover:not(:disabled),
+button.delete-button.delete-button:hover:not(:disabled),
+button.stop-button.stop-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+button.danger-button.danger-button:active:not(:disabled),
+button.delete-button.delete-button:active:not(:disabled),
+button.stop-button.stop-button:active:not(:disabled) {
+  transform: scaleX(1.05) scaleY(0.9) translateY(4px);
+}
+
+/* 图标按钮 & 文字按钮 */
 button.icon-button.icon-button,
 button.text-button.text-button,
 button.logout-button.logout-button,
 button.action-button.action-button {
   transition:
-    background-color 0.15s ease-out,
-    color 0.15s ease-out,
-    transform 0.15s ease-out;
+    background 240ms var(--clay-spring),
+    color 240ms ease,
+    box-shadow 240ms var(--clay-spring),
+    transform 300ms var(--clay-spring);
 }
 
 button.icon-button.icon-button:active:not(:disabled),
 button.text-button.text-button:active:not(:disabled),
+button.logout-button.logout-button:active:not(:disabled),
 button.action-button.action-button:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scaleX(1.05) scaleY(0.9) translateY(2px);
 }
 
-/* ---------- 图标容器：统一为浅蓝圆角块（Feature Card 规范） ---------- */
+/* ---------- 粘土图标容器（圆润立体糖果块） ---------- */
 span.header-icon.header-icon,
 div.header-icon.header-icon {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--color-primary-50);
-  color: var(--color-primary);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fce2f1 0%, #f8b4d9 100%);
+  color: #ffffff;
+  box-shadow:
+    5px 5px 12px rgba(248, 180, 217, 0.55),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.55),
+    inset -3px -3px 6px rgba(219, 112, 147, 0.25);
 }
 
 .intro-icon.intro-icon {
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--color-primary-50);
-  color: var(--color-primary);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #dfd5ff 0%, #c4b5fd 100%);
+  color: #ffffff;
+  box-shadow:
+    6px 6px 14px rgba(196, 181, 253, 0.5),
+    -4px -4px 10px rgba(255, 255, 255, 0.8),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.55),
+    inset -3px -3px 6px rgba(109, 77, 194, 0.22);
   flex-shrink: 0;
 }
 
@@ -108,43 +194,48 @@ div.header-icon.header-icon {
 .run-icon.run-icon {
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--color-primary-50);
-  color: var(--color-primary);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #d7f3ff 0%, #b6e9ff 100%);
+  color: var(--color-sky-ink);
+  box-shadow:
+    4px 4px 10px rgba(130, 200, 230, 0.32),
+    -3px -3px 8px rgba(255, 255, 255, 0.85),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.7),
+    inset -2px -2px 5px rgba(22, 85, 122, 0.12);
 }
 
 .empty-icon.empty-icon {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-  background: var(--color-slate-100);
-  color: var(--color-text-subtle);
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 16px;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fef0b5 0%, #fcd34d 100%);
+  color: var(--color-lemon-ink);
+  box-shadow:
+    6px 6px 14px rgba(252, 211, 77, 0.35),
+    -5px -5px 12px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 7px rgba(255, 255, 255, 0.65),
+    inset -3px -3px 6px rgba(120, 53, 15, 0.14);
 }
 
-/* 图标不拦截点击（父级按钮负责交互） */
+/* 图标不拦截点击 */
 .icon-button svg,
 .action-button svg,
 .logout-button svg {
   pointer-events: none;
 }
 
-/* ---------- 按钮文字不换行（窄屏更明显） ---------- */
-button.primary-button.primary-button,
-button.secondary-button.secondary-button,
-button.refresh-button.refresh-button,
-button.export-button.export-button,
-button.back-button.back-button,
-button.upload-button.upload-button,
-button.send-button.send-button,
-button.retry-button.retry-button,
-button.choose-button.choose-button {
-  white-space: nowrap;
+/* 尊重减少动态效果：取消缩放和位移 */
+@media (prefers-reduced-motion: reduce) {
+  button:hover,
+  button:active {
+    transform: none !important;
+  }
 }
 
-/* ---------- 窄屏：顶栏与状态区留白收紧，避免挤压换行 ---------- */
+/* ---------- 窄屏适配：防止顶栏挤压换行 ---------- */
 @media (max-width: 900px) {
   div.topbar.topbar,
   header.topbar.topbar,

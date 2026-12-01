@@ -76,7 +76,34 @@ export async function streamAgent(
   }
 
   if (!response.ok) {
-    const message = await response.text()
+    const rawText = await response.text()
+    let message = rawText
+
+    if (rawText) {
+      try {
+        const parsed = JSON.parse(rawText) as {
+          detail?: string | Array<{ msg?: string }>
+          error?: { message?: string }
+          message?: string
+        }
+
+        if (typeof parsed.error?.message === 'string' && parsed.error.message) {
+          message = parsed.error.message
+        } else if (typeof parsed.detail === 'string' && parsed.detail) {
+          message = parsed.detail
+        } else if (
+          Array.isArray(parsed.detail) &&
+          parsed.detail[0]?.msg
+        ) {
+          message = parsed.detail[0].msg
+        } else if (typeof parsed.message === 'string' && parsed.message) {
+          message = parsed.message
+        }
+      } catch {
+        // 非 JSON 响应直接保留原文本
+      }
+    }
+
     throw new Error(message || `请求失败：${response.status}`)
   }
 

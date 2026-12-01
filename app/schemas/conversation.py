@@ -1,15 +1,14 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class ConversationCreateRequest(BaseModel):
-    title: str = Field(
-        default="新对话",
-        min_length=1,
-        max_length=200,
-        strip_whitespace=True,
-    )
+    title: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    ] = "新对话"
 
 
 class ConversationResponse(BaseModel):
@@ -22,11 +21,10 @@ class ConversationResponse(BaseModel):
 class ConversationUpdateRequest(BaseModel):
     """重命名会话。"""
 
-    title: str = Field(
-        min_length=1,
-        max_length=200,
-        strip_whitespace=True,
-    )
+    title: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    ]
 
 
 class ConversationListResponse(BaseModel):

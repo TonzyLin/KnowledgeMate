@@ -1505,11 +1505,15 @@ def test_retriever_uses_default_top_k(monkeypatch):
 
         assert results == []
 
-        # 验证 SQL 接收到配置文件中的默认 Top K
+        # 验证 SQL 基于配置文件中的默认 Top K 计算候选拉取上限
         call_args = mock_conn.execute.await_args
 
+        expected_fetch_limit = min(
+            max(expected_top_k * 3, expected_top_k + 8),
+            200,
+        )
         assert call_args is not None
-        assert call_args.args[1]["top_k"] == expected_top_k
+        assert call_args.args[1]["fetch_limit"] == expected_fetch_limit
 
         # 验证 Embedding 被调用
         mock_embeddings.aembed_query.assert_awaited_once_with(

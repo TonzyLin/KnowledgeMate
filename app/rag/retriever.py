@@ -135,6 +135,8 @@ async def retrieve_documents(
         multiplier = CANDIDATE_MULTIPLIER
 
     candidate_k = min(top_k * multiplier, 200)
+    # SQL 层适度多取候选，避免过滤低相似度片段和去重后返回条数不足 top_k
+    fetch_limit = min(max(top_k * 3, top_k + 8), 200)
 
     # 2. 生成查询向量
     query_embedding = await embeddings.aembed_query(query)
@@ -304,7 +306,7 @@ async def retrieve_documents(
 
         ORDER BY hybrid_score DESC
 
-        LIMIT :top_k
+        LIMIT :fetch_limit
     """)
 
     try:
@@ -316,7 +318,7 @@ async def retrieve_documents(
                     "query": query,
                     "query_embedding": embedding_string,
                     "candidate_k": candidate_k,
-                    "top_k": top_k,
+                    "fetch_limit": fetch_limit,
                     "rrf_k": RRF_K,
                 },
             )
@@ -387,6 +389,8 @@ async def retrieve_documents(
                 documents,
                 dedup_prefix,
             )
+
+            documents = documents[:top_k]
 
             elapsed_ms = round(
                 (time.perf_counter() - started_at) * 1000, 2

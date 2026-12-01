@@ -215,6 +215,7 @@ onMounted(() => {
         <div class="heading-actions">
           <button
             class="refresh-button"
+            type="button"
             title="刷新会话"
             aria-label="刷新会话"
             @click="refresh"
@@ -223,12 +224,13 @@ onMounted(() => {
           </button>
 
           <button
-            class="refresh-button"
-            title="收起侧边栏"
-            aria-label="收起侧边栏"
+            class="refresh-button mobile-close-button"
+            type="button"
+            title="关闭历史对话"
+            aria-label="关闭历史对话"
             @click="emit('collapse')"
           >
-            <AppIcon name="collapse-left" :size="14" />
+            <AppIcon name="close" :size="14" />
           </button>
         </div>
       </div>
@@ -352,21 +354,23 @@ onMounted(() => {
 .sidebar {
   position: relative;
   z-index: 30;
-  width: 250px;
-  min-width: 250px;
+  width: 100%;
+  min-width: 266px;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg);
-  color: var(--color-slate-700);
-  border-right: 1px solid var(--color-border);
-  padding: 20px 14px 16px;
+  border-radius: var(--radius-cards);
+  background: var(--clay-card-bg);
+  color: var(--color-text);
+  padding: 20px 16px 16px;
+  box-shadow: var(--clay-shadow-card);
   box-sizing: border-box;
 }
 
 .heading-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
 }
 
 .new-chat-button {
@@ -375,33 +379,14 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 11px;
-  border: 0;
-  border-radius: var(--radius-md);
-  color: #fff;
-  background: var(--color-primary);
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: var(--shadow-primary-sm);
-  transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast),
-    filter var(--transition-fast);
-}
-
-.new-chat-button:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-primary);
-}
-
-.new-chat-button:active {
-  transform: translateY(0);
+  gap: 8px;
+  padding: 14px 20px;
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .new-chat-button span {
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
 }
 
@@ -409,90 +394,110 @@ onMounted(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin-top: 20px;
+  margin-top: 22px;
+  padding: 2px;
 }
 
 .section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 6px 10px;
+  padding: 0 8px 12px;
   color: var(--color-text-subtle);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .refresh-button {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-subtle);
-  font-size: 16px;
-  line-height: 1;
-  transition:
-    color var(--transition-fast),
-    background var(--transition-fast);
+  padding: 0;
+  border-radius: 12px;
+  background: var(--clay-btn-cream-bg);
+  color: var(--color-text-muted);
+  box-shadow: var(--clay-shadow-soft);
 }
 
 .refresh-button:hover {
-  color: var(--color-primary);
-  background: var(--color-primary-50);
+  color: var(--color-text-strong);
+  background: var(--clay-card-pink-bg);
+  box-shadow: var(--clay-shadow-soft-hover);
+}
+
+.refresh-button.mobile-close-button {
+  display: none;
 }
 
 .empty-tip {
-  padding: 12px 8px;
+  padding: 16px 12px;
+  border-radius: 20px;
+  background: var(--clay-input-bg);
+  box-shadow: var(--clay-shadow-input);
   color: var(--color-text-subtle);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
+  text-align: center;
 }
 
 .empty-tip button {
-  display: block;
-  margin-top: 6px;
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 14px;
   border: 0;
-  background: transparent;
-  color: var(--color-primary);
-  font-weight: 600;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-btn-pink-bg);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: var(--clay-shadow-pink);
 }
 
 .empty-tip.error {
-  color: var(--color-danger-600);
+  background: var(--clay-card-peach-bg);
+  color: var(--color-peach-ink);
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .conversation-list {
   display: grid;
-  /* minmax(0, 1fr)：长标题是 nowrap，默认 min-width:auto 会把
-     格子撑到内容宽度，导致整行溢出侧边栏、操作按钮跑到栏外 */
   grid-template-columns: minmax(0, 1fr);
-  gap: 3px;
+  gap: 10px;
+  padding: 4px;
 }
 
 .conversation-item {
   position: relative;
   min-width: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: 9px 10px;
-  transition: background var(--transition-fast);
+  border: 0;
+  border-radius: 20px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.55);
+  transition:
+    background 260ms var(--clay-spring),
+    box-shadow 260ms var(--clay-spring),
+    transform 260ms var(--clay-spring);
 }
 
 .conversation-item:hover {
-  background: var(--color-slate-100);
+  background: var(--clay-card-white-bg);
+  box-shadow: var(--clay-shadow-soft);
+  transform: translateY(-2px);
 }
 
 .conversation-item.selected {
-  background: var(--color-primary-50);
-  border-color: var(--color-primary-100);
+  background: var(--clay-card-lavender-bg);
+  box-shadow:
+    5px 5px 12px rgba(196, 181, 253, 0.35),
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.72),
+    inset -3px -3px 6px rgba(81, 53, 138, 0.1);
 }
 
 .conversation-item.selected .conversation-title {
-  color: var(--color-primary-700);
-  font-weight: 600;
+  color: var(--color-lavender-ink);
+  font-weight: 800;
 }
 
 .conversation-main {
@@ -500,8 +505,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 5px;
   min-width: 0;
-  /* 右侧留出操作按钮的位置，避免 hover 时文字被遮住 */
-  padding-right: 44px;
+  padding-right: 52px;
   cursor: pointer;
 }
 
@@ -510,53 +514,48 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
-  color: var(--color-slate-700);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-strong);
 }
 
 .conversation-date {
   color: var(--color-text-subtle);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .conversation-actions {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   display: flex;
-  gap: 2px;
+  gap: 4px;
   opacity: 0;
-  transition: opacity var(--transition-fast);
+  transition: opacity 220ms ease;
 }
 
-/* 当前会话常显操作，避免用户不知道这里可以改名/删除 */
 .conversation-item.selected .conversation-actions {
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
-.conversation-item.selected:hover .conversation-actions {
-  opacity: 1;
-}
-
+.conversation-item.selected:hover .conversation-actions,
 .conversation-item:hover .conversation-actions,
 .conversation-item:focus-within .conversation-actions {
   opacity: 1;
 }
 
 .action-button {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
-  /* 透明底 + 深一档的图标色，在白底和浅紫选中底上都看得清 */
-  background: transparent;
-  color: var(--color-text-subtle);
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-text-muted);
+  box-shadow: var(--clay-shadow-badge);
 }
 
 .action-button svg {
@@ -565,13 +564,13 @@ onMounted(() => {
 }
 
 .action-button:hover {
-  background: var(--color-primary-100);
-  color: var(--color-primary-700);
+  background: var(--clay-card-sky-bg);
+  color: var(--color-sky-ink);
 }
 
 .action-button.danger:hover {
-  background: var(--color-danger-100);
-  color: var(--color-danger-600);
+  background: var(--clay-card-peach-bg);
+  color: var(--color-peach-ink);
 }
 
 .action-button:disabled {
@@ -581,39 +580,49 @@ onMounted(() => {
 
 .rename-input {
   width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--color-primary-300);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-slate-800);
-  font-size: 13.5px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-inputs);
+  background: var(--clay-input-bg);
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 700;
   outline: none;
   box-sizing: border-box;
-  box-shadow:
-    0 0 0 2px var(--color-slate-50),
-    0 0 0 4px var(--color-focus);
+  box-shadow: var(--clay-shadow-input-focus);
 }
 
 .conversation-item.editing {
-  background: var(--color-bg);
-  border: 1px solid var(--color-primary-200);
-  padding: 8px 9px;
+  background: var(--clay-card-white-bg);
+  box-shadow: var(--clay-shadow-soft);
+  padding: 10px;
 }
 
 .load-more {
   width: 100%;
-  padding: 10px;
+  margin-top: 6px;
+  padding: 10px 16px;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 12px;
-  font-weight: 600;
-  transition: background var(--transition-fast);
+  border-radius: var(--radius-buttons);
+  background: var(--clay-btn-cream-bg);
+  color: var(--color-text-strong);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--clay-shadow-soft);
+  transition:
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring);
 }
 
-.load-more:hover {
-  background: var(--color-primary-50);
+.load-more:hover:not(:disabled) {
+  background: var(--clay-card-sky-bg);
+  color: var(--color-sky-ink);
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-soft-hover);
+}
+
+.load-more:active:not(:disabled) {
+  transform: scaleX(1.04) scaleY(0.92) translateY(3px);
 }
 
 .load-more:disabled {
@@ -621,15 +630,15 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-/* 窄屏：会话侧边栏改为抽屉，避免挤压聊天区 */
+/* 窄屏抽屉由外层 .sidebar-shell 负责定位与滑入动画 */
 @media (max-width: 900px) {
   .sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 40;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+    min-width: 0;
+    box-shadow: var(--clay-shadow-modal);
+  }
+
+  .refresh-button.mobile-close-button {
+    display: grid;
   }
 }
 </style>

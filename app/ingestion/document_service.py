@@ -152,6 +152,111 @@ async def list_documents(
         await release_engine(engine)
 
 
+async def search_documents(
+    user_id: str,
+    keyword: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[list[dict], int]:
+    """
+    分页 + 关键字搜索指定用户的文档列表。
+
+    与 list_documents 返回结构一致，额外返回匹配总数。
+    搜索与分页在 SQL 层完成，避免全量拉取后内存过滤/切片。
+    """
+    engine = get_engine()
+
+    keyword = (keyword or "").strip()
+
+    outer_filter = ""
+    params: dict = {"user_id": user_id}
+
+    if keyword:
+        escaped_keyword = (
+            keyword.replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        outer_filter = " AND file_name ILIKE :keyword ESCAPE '\\'"
+        params["keyword"] = f"%{escaped_keyword}%"
+
+    latest_cte = """
+        WITH versioned_documents AS (
+            SELECT
+                langchain_metadata ->> 'document_id' AS document_id,
+                langchain_metadata ->> 'source' AS file_name,
+                langchain_metadata ->> 'file_hash' AS file_hash,
+                COALESCE(
+                    CASE
+                        WHEN (langchain_metadata ->> 'version') ~ '^[0-9]+$'
+                        THEN (langchain_metadata ->> 'version')::INTEGER
+                        ELSE NULL
+                    END,
+                    1
+                ) AS version,
+                COUNT(*) OVER (
+                    PARTITION BY
+                        langchain_metadata ->> 'document_id',
+                        COALESCE(
+                            CASE
+                                WHEN (langchain_metadata ->> 'version') ~ '^[0-9]+$'
+                                THEN (langchain_metadata ->> 'version')::INTEGER
+                                ELSE NULL
+                            END,
+                            1
+                        )
+                ) AS chunk_count,
+                ROW_NUMBER() OVER (
+                    PARTITION BY langchain_metadata ->> 'document_id'
+                    ORDER BY
+                        COALESCE(
+                            CASE
+                                WHEN (langchain_metadata ->> 'version') ~ '^[0-9]+$'
+                                THEN (langchain_metadata ->> 'version')::INTEGER
+                                ELSE NULL
+                            END,
+                            1
+                        ) DESC,
+                        (langchain_metadata ->> 'chunk_index')::INTEGER ASC
+                ) AS row_num
+            FROM knowledge_documents
+            WHERE langchain_metadata ->> 'user_id' = :user_id
+        )
+    """
+
+    try:
+        async with engine.connect() as conn:
+            total = (
+                await conn.execute(
+                    text(
+                        f"{latest_cte} "
+                        "SELECT COUNT(*) FROM versioned_documents "
+                        f"WHERE row_num = 1{outer_filter}"
+                    ),
+                    params,
+                )
+            ).scalar_one()
+
+            result = await conn.execute(
+                text(
+                    f"{latest_cte} "
+                    "SELECT document_id, file_name, file_hash, version, chunk_count "
+                    "FROM versioned_documents "
+                    f"WHERE row_num = 1{outer_filter} "
+                    "ORDER BY file_name "
+                    "LIMIT :limit OFFSET :offset"
+                ),
+                {**params, "limit": limit, "offset": offset},
+            )
+
+            rows = [dict(row) for row in result.mappings().all()]
+
+            return rows, int(total)
+
+    finally:
+        await release_engine(engine)
+
+
 async def get_document_by_id(
         document_id: str,
         user_id: str,

@@ -1,10 +1,9 @@
 
+import asyncio
 import logging
 import mimetypes
 import uuid
 from pathlib import Path
-
-import redis
 
 from fastapi import (
     APIRouter,
@@ -19,6 +18,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import settings
+from app.core.clients import get_async_redis
 from app.security.dependencies import get_current_user
 
 from app.ingestion.document_service import (
@@ -28,6 +28,7 @@ from app.ingestion.document_service import (
     get_document_version_chunks,
     delete_document,
     delete_document_version,
+    search_documents,
 )
 from app.ingestion.document_file_service import (
     delete_document_files,
@@ -53,13 +54,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
-)
-
-
-# Redis 任务归属记录
-redis_client = redis.Redis.from_url(
-    settings.redis_url,
-    decode_responses=True,
 )
 
 # 任务归属记录保留 24 小时
@@ -200,7 +194,7 @@ async def save_upload_file(
                         ),
                     )
 
-                temp_file.write(content)
+                await asyncio.to_thread(temp_file.write, content)
 
         return str(file_path.resolve())
 
@@ -224,7 +218,8 @@ async def save_task_owner(
     owner_key = f"knowledgemate:task_owner:{task_id}"
 
     try:
-        redis_client.setex(
+        client = get_async_redis()
+        await client.setex(
             owner_key,
             TASK_OWNER_TTL,
             user_id,
@@ -341,21 +336,12 @@ async def get_documents(
     user_id: str = Depends(get_current_user),
 ):
     """获取当前用户的文档列表（含最新处理状态）。"""
-    all_documents = await list_documents(
+    page_documents, total = await search_documents(
         user_id=user_id,
+        keyword=(search or "").strip(),
+        limit=limit,
+        offset=offset,
     )
-
-    keyword = (search or "").strip().lower()
-
-    if keyword:
-        all_documents = [
-            item
-            for item in all_documents
-            if keyword in (item.get("file_name") or "").lower()
-        ]
-
-    total = len(all_documents)
-    page_documents = all_documents[offset: offset + limit]
 
     latest_tasks = await DocumentTaskRepository.list_latest_by_document_ids(
         db=db,
@@ -833,7 +819,7 @@ async def update_existing_document(
                 detail="文档更新后清理旧版本失败，请检查文档状态",
             )
 
-        version = result.get("version")
+        version = result.get("new_version") or result.get("version")
 
         if settings.keep_original_file and isinstance(version, int):
             try:

@@ -48,6 +48,7 @@ class DocumentTask(Base):
     document_id: Mapped[str | None] = mapped_column(
         String(36),
         nullable=True,
+        index=True,
     )
 
     chunk_count: Mapped[int] = mapped_column(

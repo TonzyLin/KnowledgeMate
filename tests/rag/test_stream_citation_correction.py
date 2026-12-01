@@ -125,7 +125,7 @@ async def test_stream_done_returns_corrected_answer(monkeypatch, stub_chain):
         "另外可参考 [7] 与 2024 年的配置说明。",
     ])
 
-    monkeypatch.setattr(chain, "AsyncOpenAI", lambda **kwargs: client)
+    monkeypatch.setattr(chain, "get_async_openai", lambda: client)
 
     events = await _collect([])
     done = events[-1]
@@ -137,13 +137,12 @@ async def test_stream_done_returns_corrected_answer(monkeypatch, stub_chain):
     assert done["invalid_citations"] == [7]
     assert done["answer_corrected"] is True
     assert done["raw_answer"] and "[7]" in done["raw_answer"]
-    assert client.closed is True
 
 
 async def test_stream_done_keeps_valid_answer(monkeypatch, stub_chain):
     client = FakeClient(["系统默认端口为 8000。[1]"])
 
-    monkeypatch.setattr(chain, "AsyncOpenAI", lambda **kwargs: client)
+    monkeypatch.setattr(chain, "get_async_openai", lambda: client)
 
     done = (await _collect([]))[-1]
 
@@ -156,7 +155,7 @@ async def test_stream_done_keeps_valid_answer(monkeypatch, stub_chain):
 async def test_stream_tokens_are_still_streamed(monkeypatch, stub_chain):
     client = FakeClient(["第一段", "第二段"])
 
-    monkeypatch.setattr(chain, "AsyncOpenAI", lambda **kwargs: client)
+    monkeypatch.setattr(chain, "get_async_openai", lambda: client)
 
     events = await _collect([])
 

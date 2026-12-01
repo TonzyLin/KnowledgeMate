@@ -11,8 +11,10 @@
 
 import json
 import logging
+import re
 
 from app.config.settings import settings
+from app.core.clients import get_async_redis
 from app.core.request_context import get_request_id
 
 logger = logging.getLogger(__name__)
@@ -25,6 +27,22 @@ _RULES = {
     "/api/v1/auth/register": ("register", "rate_limit_register_per_minute"),
     "/api/v1/documents/upload": ("upload", "rate_limit_upload_per_minute"),
 }
+
+_DOCUMENT_UPDATE_RE = re.compile(r"^/api/v1/documents/[^/]+/update$")
+
+# 原子计数并设置窗口过期时间，避免 INCR 后进程中断导致无 TTL 永久 key
+_RATE_LIMIT_LUA = """
+local current = redis.call('INCR', KEYS[1])
+if current == 1 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 0 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+    ttl = tonumber(ARGV[1])
+end
+return {current, ttl}
+"""
 
 
 class RateLimitMiddleware:
@@ -44,6 +62,9 @@ class RateLimitMiddleware:
 
         path = scope.get("path", "").rstrip("/")
         rule = _RULES.get(path)
+
+        if not rule and _DOCUMENT_UPDATE_RE.match(path):
+            rule = ("upload", "rate_limit_upload_per_minute")
 
         if not rule:
             await self.app(scope, receive, send)
@@ -97,30 +118,18 @@ class RateLimitMiddleware:
         """返回 (是否放行, 需要等待的秒数)。"""
 
         try:
-            from redis.asyncio import Redis
-
-            client = Redis.from_url(
-                settings.redis_url,
-                socket_connect_timeout=0.2,
-                socket_timeout=0.2,
+            client = get_async_redis()
+            count, ttl = await client.eval(
+                _RATE_LIMIT_LUA,
+                1,
+                key,
+                _WINDOW_SECONDS,
             )
 
-            try:
-                async with client.pipeline(transaction=True) as pipe:
-                    pipe.incr(key)
-                    pipe.ttl(key)
-                    count, ttl = await pipe.execute()
+            if int(count) > limit:
+                return False, max(1, int(ttl))
 
-                if ttl is None or ttl < 0:
-                    await client.expire(key, _WINDOW_SECONDS)
-                    ttl = _WINDOW_SECONDS
-
-                if count > limit:
-                    return False, max(1, int(ttl))
-
-                return True, 0
-            finally:
-                await client.aclose()
+            return True, 0
 
         except Exception:
             logger.warning("限流检查失败，放行请求", exc_info=True)

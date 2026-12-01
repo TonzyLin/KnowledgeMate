@@ -90,6 +90,28 @@ def _average_metrics(metric_list: list[dict]) -> dict:
     }
 
 
+async def _mark_run_failed(db: AsyncSession, run_id: str) -> None:
+    """把一次运行标记为失败（尽力而为，失败不掩盖原始异常）。"""
+
+    try:
+        await db.rollback()
+    except Exception:
+        pass
+
+    try:
+        result = await db.execute(
+            select(EvaluationRun).where(EvaluationRun.id == run_id)
+        )
+        run = result.scalar_one_or_none()
+
+        if run is not None:
+            run.status = "failed"
+            await db.commit()
+    except Exception:
+        await db.rollback()
+        logger.exception("标记评估运行失败状态失败 | run_id=%s", run_id)
+
+
 async def _get_owned_dataset(
     db: AsyncSession,
     dataset_id: str,
@@ -193,13 +215,15 @@ async def execute_evaluation(
         user_id=user_id,
     )
 
-    if not dataset.questions:
+    questions = list(dataset.questions)
+
+    if not questions:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="评估数据集没有测试问题。",
         )
 
-    if any(not question.relevance_labels for question in dataset.questions):
+    if any(not question.relevance_labels for question in questions):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="数据集中存在尚未添加相关性标注的问题，请先完成标注。",
@@ -219,18 +243,21 @@ async def execute_evaluation(
         status="running",
         parameters=parameters,
         summary={},
-        question_count=len(dataset.questions),
+        question_count=len(questions),
     )
 
     db.add(run)
 
-    try:
-        await db.flush()
+    # 先提交「running」状态并释放连接，随后逐题短事务提交，
+    # 避免串行检索/重排期间长期占用数据库连接。
+    await db.commit()
+    run_id = str(run.id)
 
+    try:
         retrieval_metric_list = []
         reranked_metric_list = []
 
-        for question in dataset.questions:
+        for question in questions:
             relevance_grades = {
                 label.chunk_id: label.relevance_grade
                 for label in question.relevance_labels
@@ -308,6 +335,9 @@ async def execute_evaluation(
 
             db.add(item)
 
+            # 逐题短事务提交，释放连接供其他请求使用
+            await db.commit()
+
         # 第七步：计算整个数据集的平均指标
         summary = {
             "retrieval": _average_metrics(retrieval_metric_list),
@@ -331,18 +361,18 @@ async def execute_evaluation(
         )
 
     except HTTPException:
-        await db.rollback()
+        await _mark_run_failed(db, run_id)
         raise
 
     except ValueError as exc:
-        await db.rollback()
+        await _mark_run_failed(db, run_id)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         )
 
     except Exception:
-        await db.rollback()
+        await _mark_run_failed(db, run_id)
         logger.exception("执行 RAG 评估失败")
 
         raise HTTPException(

@@ -1,8 +1,12 @@
+import logging
+
 from langchain_postgres.v2.indexes import DistanceStrategy
 from langchain_openai import OpenAIEmbeddings
 from langchain_postgres import PGEngine, PGVectorStore
 
 from app.config.settings import settings
+
+logger = logging.getLogger(__name__)
 
 
 # 1. 初始化 Qwen Embedding 模型
@@ -42,19 +46,28 @@ async def init_vector_table():
         overwrite_existing=False,
     )
 
-    print("向量数据表初始化成功！")
+    logger.info("向量数据表初始化成功！")
 
 
 # 4. 创建 PGVectorStore
-async def get_vector_store():
-    vector_store = await PGVectorStore.create(
-        engine=pg_engine,
-        embedding_service=embeddings,
-        table_name="knowledge_documents",
-        schema_name="public",
-        content_column="content",
-        embedding_column="embedding",
-        distance_strategy=DistanceStrategy.COSINE_DISTANCE,
-    )
+#
+# PGVectorStore.create() 每次调用都会重新构建实例；
+# 生产环境长期运行在单事件循环上，进程内缓存单例即可避免重复创建。
+_vector_store: PGVectorStore | None = None
 
-    return vector_store
+
+async def get_vector_store() -> PGVectorStore:
+    global _vector_store
+
+    if _vector_store is None:
+        _vector_store = await PGVectorStore.create(
+            engine=pg_engine,
+            embedding_service=embeddings,
+            table_name="knowledge_documents",
+            schema_name="public",
+            content_column="content",
+            embedding_column="embedding",
+            distance_strategy=DistanceStrategy.COSINE_DISTANCE,
+        )
+
+    return _vector_store

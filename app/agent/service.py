@@ -19,11 +19,10 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import asdict, dataclass, field
 
-from openai import AsyncOpenAI
-
 from app.agent.registry import ToolContext, ToolRegistry, ToolResult
 from app.agent.tools import build_registry
 from app.config.settings import settings
+from app.core.clients import get_async_openai
 
 
 logger = logging.getLogger(__name__)
@@ -119,16 +118,6 @@ def _summarize_arguments(arguments: str | dict | None) -> dict:
     return summary
 
 
-async def _close_client(client: AsyncOpenAI | None) -> None:
-    if client is None:
-        return
-
-    try:
-        await client.close()
-    except Exception:  # pragma: no cover - 关闭失败不影响主流程
-        logger.debug("agent client close failed", exc_info=True)
-
-
 class AgentService:
     """Agent 执行服务。"""
 
@@ -214,7 +203,6 @@ class AgentService:
             "tools": [tool.name for tool in self.registry.all_tools()],
         }
 
-        client = None
         call_counts: dict[str, int] = {}
 
         messages: list[dict] = [
@@ -223,12 +211,7 @@ class AgentService:
         ]
 
         try:
-            client = AsyncOpenAI(
-                api_key=settings.dashscope_api_key,
-                base_url=settings.dashscope_base_url,
-                timeout=settings.model_timeout,
-                max_retries=settings.model_max_retries,
-            )
+            client = get_async_openai()
 
             tools_schema = self.registry.to_openai_tools()
 
@@ -398,26 +381,42 @@ class AgentService:
                 ),
             })
 
-            response = await client.chat.completions.create(
+            stream = await client.chat.completions.create(
                 model=settings.chat_model,
                 messages=messages,
                 temperature=0.2,
+                stream=True,
             )
 
-            answer = (
-                response.choices[0].message.content or ""
-            ).strip()
+            answer_parts: list[str] = []
+
+            async for chunk in stream:
+                if not chunk.choices:
+                    continue
+
+                content = chunk.choices[0].delta.content
+
+                if not content:
+                    continue
+
+                answer_parts.append(content)
+
+                yield {
+                    "type": "token",
+                    "content": content,
+                }
+
+            answer = "".join(answer_parts).strip()
 
             if not answer:
                 answer = (
                     "已达到最大执行步数，但未能汇总出有效结论。"
                     "建议把问题拆得更具体一些。"
                 )
-
-            yield {
-                "type": "token",
-                "content": answer,
-            }
+                yield {
+                    "type": "token",
+                    "content": answer,
+                }
 
             yield {
                 "type": "done",
@@ -448,9 +447,6 @@ class AgentService:
                 "steps": [asdict(step) for step in state.steps],
                 "elapsed_ms": state.elapsed_ms(),
             }
-
-        finally:
-            await _close_client(client)
 
 
 # 进程内复用的默认服务实例

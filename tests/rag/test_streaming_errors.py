@@ -80,7 +80,7 @@ async def test_model_api_error():
             return_value=_stub_prepared(),
         ),
         patch(
-            "app.rag.chain.AsyncOpenAI",
+            "app.rag.chain.get_async_openai",
             return_value=mock_client,
         ),
     ):
@@ -93,10 +93,7 @@ async def test_model_api_error():
     assert error["type"] == "error"
     assert error["error"]["code"] == "RAG_STREAM_ERROR"
 
-    mock_client.close.assert_awaited_once()
-
     print("流式模型 API 失败测试通过！")
-    print("客户端关闭检查通过！")
 
 
 async def test_stream_interrupted():
@@ -155,7 +152,7 @@ async def test_stream_interrupted():
             return_value=_stub_prepared(),
         ),
         patch(
-            "app.rag.chain.AsyncOpenAI",
+            "app.rag.chain.get_async_openai",
             return_value=mock_client,
         ),
     ):
@@ -179,11 +176,8 @@ async def test_stream_interrupted():
     assert error["error"]["code"] == "RAG_STREAM_ERROR"
     assert error["partial_answer"] == "KnowledgeMate 支持文档更新。"
 
-    mock_client.close.assert_awaited_once()
-
     print("流式中断异常测试通过！")
     print("部分答案保留检查通过！")
-    print("客户端关闭检查通过！")
 
 
 async def main():

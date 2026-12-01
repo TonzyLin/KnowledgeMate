@@ -10,9 +10,8 @@
 
 import logging
 
-from openai import AsyncOpenAI
-
 from app.config.settings import settings
+from app.core.clients import get_async_openai
 
 
 logger = logging.getLogger(__name__)
@@ -199,15 +198,8 @@ async def rewrite_query(
     if not should_rewrite(query, conversation_history):
         return result
 
-    client = None
-
     try:
-        client = AsyncOpenAI(
-            api_key=settings.dashscope_api_key,
-            base_url=settings.dashscope_base_url,
-            timeout=settings.query_rewrite_timeout,
-            max_retries=settings.model_max_retries,
-        )
+        client = get_async_openai()
 
         response = await client.chat.completions.create(
             model=settings.query_rewrite_model or settings.chat_model,
@@ -221,6 +213,7 @@ async def rewrite_query(
                 }
             ],
             temperature=0.0,
+            timeout=settings.query_rewrite_timeout,
         )
 
         raw = response.choices[0].message.content or ""
@@ -256,10 +249,3 @@ async def rewrite_query(
 
         result["rewrite_error"] = f"{type(exc).__name__}: {exc}"
         return result
-
-    finally:
-        if client is not None:
-            try:
-                await client.close()
-            except Exception:  # pragma: no cover - 关闭失败不影响主流程
-                logger.debug("query_rewrite client close failed", exc_info=True)

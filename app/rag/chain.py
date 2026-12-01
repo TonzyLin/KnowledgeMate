@@ -3,9 +3,8 @@ import logging
 import re
 from collections.abc import AsyncIterator
 
-from openai import AsyncOpenAI
-
 from app.config.settings import settings
+from app.core.clients import get_async_openai
 from app.rag.retriever import retrieve_documents, _deduplicate_documents
 from app.rag.reranker import rerank_documents
 from app.rag.query_rewriter import rewrite_query
@@ -27,9 +26,6 @@ NO_EVIDENCE_ANSWER = (
     "知识库中未检索到与当前问题相关的内容。\n\n"
     "建议：确认相关文档已上传并处理完成，或换一种更具体的表述重新提问。"
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 # ============================================================
@@ -383,7 +379,7 @@ async def generate_answer(
     query: str,
     user_id: str,
     top_k: int | None = None,
-    min_similarity: float = 0.35,
+    min_similarity: float = settings.retrieval_min_similarity,
     conversation_history: list[dict] | None = None,
 ) -> dict:
     """
@@ -409,7 +405,6 @@ async def generate_answer(
             }
     """
 
-    client = None
     prepared: dict = {}
     retrieved_documents: list[dict] = []
 
@@ -455,13 +450,8 @@ async def generate_answer(
                 "retrieval_stats": stats,
             }
 
-        # 初始化模型客户端
-        client = AsyncOpenAI(
-            api_key=settings.dashscope_api_key,
-            base_url=settings.dashscope_base_url,
-            timeout=settings.model_timeout,
-            max_retries=settings.model_max_retries,
-        )
+        # 复用共享模型客户端
+        client = get_async_openai()
 
         # 调用大语言模型
         response = await client.chat.completions.create(
@@ -553,10 +543,6 @@ async def generate_answer(
             "sources": _build_sources(retrieved_documents),
         }
 
-    finally:
-        if client is not None:
-            await client.close()
-
 
 # ============================================================
 # 流式 RAG 问答
@@ -566,7 +552,7 @@ async def stream_answer(
     query: str,
     user_id: str,
     top_k: int | None = None,
-    min_similarity: float = 0.35,
+    min_similarity: float = settings.retrieval_min_similarity,
     conversation_history: list[dict] | None = None,
 ) -> AsyncIterator[dict]:
     """
@@ -598,10 +584,9 @@ async def stream_answer(
         }
     """
 
-    client = None
     prepared: dict = {}
     retrieved_documents: list[dict] = []
-    answer_parts = []
+    answer_parts: list[str] = []
 
     try:
         # 检索、重排序、上下文构建
@@ -653,13 +638,8 @@ async def stream_answer(
 
             return
 
-        # 初始化模型客户端
-        client = AsyncOpenAI(
-            api_key=settings.dashscope_api_key,
-            base_url=settings.dashscope_base_url,
-            timeout=settings.model_timeout,
-            max_retries=settings.model_max_retries,
-        )
+        # 复用共享模型客户端
+        client = get_async_openai()
 
         # 请求模型流式输出
         stream = await client.chat.completions.create(
@@ -774,7 +754,3 @@ async def stream_answer(
             "retrieved_count": len(retrieved_documents),
             "sources": _build_sources(retrieved_documents),
         }
-
-    finally:
-        if client is not None:
-            await client.close()

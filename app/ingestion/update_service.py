@@ -110,10 +110,11 @@ async def update_document(
         return {
             "status": "success",
             "document_id": document_id,
-            "file_name": path.name,
+            "file_name": display_name,
             "file_hash": new_file_hash,
             "previous_version": existing_document["version"],
             "new_version": new_version,
+            "version": new_version,
             "chunk_count": len(chunks),
             "ids": ids,
             "message": "文档更新成功，历史版本已保留。",

@@ -62,6 +62,8 @@ async def run_agent(
         if event_type == "token":
             answer += event.get("content") or ""
         elif event_type == "done":
+            if not answer and isinstance(event.get("answer"), str):
+                answer = event["answer"]
             steps = event.get("steps") or []
             tool_calls = event.get("tool_calls") or 0
             elapsed_ms = event.get("elapsed_ms") or 0.0

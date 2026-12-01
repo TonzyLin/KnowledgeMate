@@ -274,12 +274,19 @@ async def update_dataset(
             detail="更新评估数据集失败。",
         )
 
+    question_count = await db.scalar(
+        select(func.count(EvaluationQuestion.id)).where(
+            EvaluationQuestion.dataset_id == dataset.id,
+        )
+    )
+
     return EvaluationDatasetResponse(
         id=dataset.id,
         name=dataset.name,
         description=dataset.description,
         created_at=dataset.created_at,
         updated_at=dataset.updated_at,
+        question_count=question_count or 0,
     )
 
 
@@ -752,6 +759,32 @@ async def import_dataset(
     try:
         await db.flush()
 
+        # 预先批量查询所有候选 Chunk 是否存在于当前用户知识库，消除循环内的 N+1 查询
+        candidate_uuids: set[str] = set()
+
+        for item in request.questions:
+            for label in item.labels:
+                try:
+                    candidate_uuids.add(str(uuid.UUID(label.chunk_id)))
+                except ValueError:
+                    continue
+
+        existing_chunks: set[str] = set()
+
+        if candidate_uuids:
+            chunk_rows = await db.execute(
+                sql_text(
+                    "SELECT langchain_id::text FROM knowledge_documents "
+                    "WHERE langchain_id = ANY(CAST(:chunk_ids AS uuid[])) "
+                    "AND langchain_metadata ->> 'user_id' = :user_id"
+                ),
+                {
+                    "chunk_ids": list(candidate_uuids),
+                    "user_id": user_id,
+                },
+            )
+            existing_chunks = {row[0] for row in chunk_rows.all()}
+
         for index, item in enumerate(request.questions, start=1):
             text = item.question.strip()
 
@@ -810,17 +843,7 @@ async def import_dataset(
                     )
                     continue
 
-                chunk_row = await db.execute(
-                    sql_text(
-                        "SELECT 1 FROM knowledge_documents "
-                        "WHERE langchain_id = :chunk_id "
-                        "AND langchain_metadata ->> 'user_id' = :user_id "
-                        "LIMIT 1"
-                    ),
-                    {"chunk_id": chunk_uuid, "user_id": user_id},
-                )
-
-                if chunk_row.first() is None:
+                if chunk_uuid not in existing_chunks:
                     warnings.append(
                         f"第 {index} 个问题的标注 Chunk ID "
                         f"「{label.chunk_id[:24]}」在当前知识库中不存在，已跳过。"

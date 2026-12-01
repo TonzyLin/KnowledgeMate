@@ -1,101 +1,172 @@
 /* ============================================================
-   KnowledgeMate 全局样式与设计令牌（Design Tokens）
-   仅定义全局变量、基础排版、滚动条与通用元素，
-   各页面的具体样式仍写在组件的 <style scoped> 中。
+   KnowledgeMate 粘土拟态（Claymorphism）设计令牌与全局基础样式
+   参考规范：超大圆角、粉彩低饱和色系、内外双阴影、回弹弹簧动效
    ============================================================ */
 
 :root {
-  /* ---------- 品牌主色：Corporate Blue 企业蓝 ---------- */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #1e40af;
-  --color-primary-700: #1e3a8a;
-  --color-primary-800: #172554;
-  --color-primary-900: #0f172a;
+  /* ---------- 核心粉彩色板（Claymorphism Pastel Palette） ---------- */
+  --color-clay-pink: #f8b4d9;
+  --color-clay-pink-light: #fce0f0;
+  --color-clay-pink-deep: #e67eb5;
+  --color-clay-pink-ink: #7c3f58;
 
-  /* 语义别名，组件中优先使用这一组 */
-  --color-primary: var(--color-primary-600);
-  --color-primary-hover: var(--color-primary-700);
-  --color-primary-active: var(--color-primary-800);
-  --color-primary-light: var(--color-primary-50);
-  --color-primary-border: var(--color-primary-200);
-  --color-focus: var(--color-primary-500);
+  --color-cream: #fef3c7;
+  --color-cream-soft: #fff9e6;
+  --color-cream-deep: #fde68a;
 
-  /* ---------- 中性色：Slate 石板灰 ---------- */
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e5e7eb;
-  --color-slate-300: #d1d5db;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
+  --color-mint: #a7f3d0;
+  --color-mint-light: #d7fbea;
+  --color-mint-ink: #0f5f48;
 
-  /* 文字 / 背景 / 边框别名 */
-  --color-text: var(--color-slate-700);
-  --color-text-strong: var(--color-slate-900);
-  --color-text-muted: var(--color-slate-500);
-  --color-text-subtle: var(--color-slate-400);
+  --color-lavender: #c4b5fd;
+  --color-lavender-light: #e7e0ff;
+  --color-lavender-ink: #51358a;
+
+  --color-lemon: #fcd34d;
+  --color-lemon-light: #fef0b5;
+  --color-lemon-ink: #78350f;
+
+  --color-sky: #b6e9ff;
+  --color-sky-light: #dff5ff;
+  --color-sky-ink: #16557a;
+
+  --color-peach: #fecdd3;
+  --color-peach-light: #ffe4e8;
+  --color-peach-deep: #f48ca3;
+  --color-peach-ink: #9b2242;
+
+  /* ---------- 文字与语义色 ---------- */
+  --color-text: #7c3f58;
+  --color-text-strong: #5c2740;
+  --color-amber-strong: #78350f;
+  --color-text-muted: #936277;
+  --color-text-subtle: #a97f92;
+
+  /* ---------- 表面层级（Surfaces） ---------- */
+  --surface-cream-page: #fef3c7;
+  --surface-clay-card: #ffffff;
+  --clay-page-bg: linear-gradient(145deg, #fff8dc 0%, #fef3c7 52%, #fde9f4 100%);
+  --clay-card-bg: linear-gradient(135deg, #ffffff 0%, #fffdf5 55%, #fef4d2 100%);
+  --clay-card-white-bg: linear-gradient(145deg, #ffffff 0%, #fffaf2 100%);
+  --clay-card-pink-bg: linear-gradient(135deg, #fff6fb 0%, #fce0f0 100%);
+  --clay-card-mint-bg: linear-gradient(135deg, #f3fef8 0%, #d2fae6 100%);
+  --clay-card-lavender-bg: linear-gradient(135deg, #f8f5ff 0%, #e5ddff 100%);
+  --clay-card-sky-bg: linear-gradient(135deg, #f3fbff 0%, #d7f3ff 100%);
+  --clay-card-lemon-bg: linear-gradient(135deg, #fffdf0 0%, #feefa8 100%);
+  --clay-card-peach-bg: linear-gradient(135deg, #fff5f7 0%, #ffdbe2 100%);
+
+  /* 按钮与输入渐变 */
+  --clay-btn-pink-bg: linear-gradient(180deg, #fabce0 0%, #f190c6 100%);
+  --clay-btn-pink-hover-bg: linear-gradient(180deg, #fcc7e5 0%, #ee84bf 100%);
+  --clay-btn-lavender-bg: linear-gradient(180deg, #d7ccff 0%, #b9a5fc 100%);
+  --clay-btn-mint-bg: linear-gradient(180deg, #c1f7de 0%, #8be8be 100%);
+  --clay-btn-sky-bg: linear-gradient(180deg, #d2f1ff 0%, #9cdfff 100%);
+  --clay-btn-lemon-bg: linear-gradient(180deg, #fee27a 0%, #f8c63b 100%);
+  --clay-btn-cream-bg: linear-gradient(180deg, #ffffff 0%, #fff6dc 100%);
+  --clay-btn-danger-bg: linear-gradient(180deg, #ffb4c4 0%, #ef7b96 100%);
+  --clay-input-bg: linear-gradient(180deg, #f5eee6 0%, #fcf9f4 100%);
+
+  /* ---------- 兼容语义别名 ---------- */
+  --color-primary-50: #fdf0f7;
+  --color-primary-100: #fce0f0;
+  --color-primary-200: #f8b4d9;
+  --color-primary-300: #f298ca;
+  --color-primary-400: #ea7eba;
+  --color-primary-500: #dd65a7;
+  --color-primary-600: #c24b8e;
+  --color-primary-700: #7c3f58;
+  --color-primary-800: #5c2740;
+  --color-primary-900: #451c30;
+
+  --color-primary: #e884bb;
+  --color-primary-hover: #df72ae;
+  --color-primary-active: #cf5f9e;
+  --color-primary-light: #fdf0f7;
+  --color-primary-border: #f8b4d9;
+  --color-focus: rgba(248, 180, 217, 0.55);
+
+  --color-slate-50: #fef9e7;
+  --color-slate-100: #faf0dc;
+  --color-slate-200: #f2e2cb;
+  --color-slate-300: #e5cfb5;
+  --color-slate-400: #b894a3;
+  --color-slate-500: #936277;
+  --color-slate-600: #7c3f58;
+  --color-slate-700: #6b334b;
+  --color-slate-800: #5c2740;
+  --color-slate-900: #4c1f35;
+
   --color-bg: #ffffff;
-  --color-bg-subtle: var(--color-slate-50);
-  --color-border: var(--color-slate-200);
-  --color-border-strong: var(--color-slate-300);
+  --color-bg-subtle: #fff9ec;
+  --color-border: rgba(219, 155, 184, 0.28);
+  --color-border-strong: rgba(196, 140, 168, 0.4);
 
-  /* ---------- 语义色 ---------- */
   --color-success-50: #ecfdf5;
-  --color-success-100: #d1fae5;
-  --color-success-600: #10b981;
-  --color-success-700: #047857;
+  --color-success-100: #a7f3d0;
+  --color-success-600: #118a65;
+  --color-success-700: #0f5f48;
 
   --color-warning-50: #fffbeb;
-  --color-warning-100: #fef3c7;
-  --color-warning-600: #d97706;
-  --color-warning-700: #b45309;
+  --color-warning-100: #fcd34d;
+  --color-warning-600: #b45309;
+  --color-warning-700: #78350f;
 
-  --color-danger-50: #fef2f2;
-  --color-danger-100: #fee2e2;
-  --color-danger-600: #dc2626;
-  --color-danger-700: #b91c1c;
+  --color-danger-50: #fff1f4;
+  --color-danger-100: #fecdd3;
+  --color-danger-600: #c83358;
+  --color-danger-700: #9b2242;
 
-  --color-info-50: #eff6ff;
-  --color-info-100: #dbeafe;
-  --color-info-600: #1e40af;
-  --color-info-700: #1e3a8a;
+  --color-info-50: #f0f9ff;
+  --color-info-100: #b6e9ff;
+  --color-info-600: #16557a;
+  --color-info-700: #0f3f5c;
 
-  /* ---------- 浅色侧边栏（与内容区同属浅色体系） ---------- */
-  --sidebar-bg: #f8fafc;
-  --sidebar-bg-soft: #f1f5f9;
-  --sidebar-border: #e5e7eb;
-  --sidebar-text: #475569;
-  --sidebar-text-muted: #94a3b8;
-  --sidebar-active: #eff6ff;
+  /* 侧边栏色值 */
+  --sidebar-bg: linear-gradient(180deg, #fffdf6 0%, #fff3dc 100%);
+  --sidebar-bg-soft: #fff6e2;
+  --sidebar-border: transparent;
+  --sidebar-text: #7c3f58;
+  --sidebar-text-muted: #a97f92;
+  --sidebar-active: linear-gradient(135deg, #fce2f1 0%, #f8b4d9 100%);
 
-  /* ---------- 圆角：卡片 12 / 按钮与输入 8 ---------- */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
-  --radius-full: 999px;
+  /* ---------- 字体与字阶（Nunito 全站圆润无衬线） ---------- */
+  --font-sans:
+    'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Segoe UI', ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', monospace;
 
-  /* ---------- 阴影：两级（rest 与 hover），避免重阴影 ---------- */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 12px 24px -6px rgba(15, 23, 42, 0.1);
-  --shadow-xl: 0 24px 48px -12px rgba(15, 23, 42, 0.14);
-  --shadow-primary: 0 4px 12px rgba(30, 64, 175, 0.18);
-  --shadow-primary-sm: 0 2px 6px rgba(30, 64, 175, 0.16);
+  --text-display: 48px;
+  --leading-display: 1.15;
+  --tracking-display: -0.01em;
+  --text-heading: 34px;
+  --leading-heading: 1.2;
+  --text-subheading: 24px;
+  --leading-subheading: 1.3;
+  --text-body-lg: 18px;
+  --leading-body-lg: 1.6;
+  --text-body: 15px;
+  --leading-body: 1.6;
+  --text-label: 13px;
+  --leading-label: 1.4;
+  --tracking-label: 0.06em;
 
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
 
-  /* ---------- 间距（4px 基准） ---------- */
+  /* ---------- 间距（8px 基准 · Airy） ---------- */
+  --spacing-unit: 8px;
+  --spacing-8: 8px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+  --spacing-96: 96px;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -106,49 +177,133 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* ---------- 动效：统一 ≤200ms，ease-out ---------- */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --transition-fast: 0.15s var(--ease-out);
-  --transition: 0.18s var(--ease-out);
-  --transition-slow: 0.2s var(--ease-out);
+  --page-max-width: 1120px;
+  --section-gap: 96px;
+  --card-padding: 32px;
+  --element-gap: 24px;
 
-  /* ---------- 字体 ---------- */
-  --font-sans:
-    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
-    sans-serif;
-  --font-mono:
-    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas,
-    'Liberation Mono', monospace;
+  /* ---------- 超大圆角（Border Radius） ---------- */
+  --radius-inputs: 16px;
+  --radius-buttons: 24px;
+  --radius-cards: 32px;
+  --radius-hero-panels: 48px;
 
-  /*
-   * 应用界面只有浅色一套设计，这里必须锁定 light。
-   * 若写成 "light dark"，系统开启深色模式时浏览器会把
-   * input/textarea/select 等原生控件渲染成深色，
-   * 而页面容器仍是浅色，出现「黑底输入框、占位文字看不清」。
-   */
+  --radius-xs: 12px;
+  --radius-sm: 16px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 32px;
+  --radius-2xl: 40px;
+  --radius-full: 999px;
+
+  /* ---------- 粘土内外双阴影（Elevation） ---------- */
+  --clay-shadow-pink:
+    8px 8px 16px rgba(255, 182, 193, 0.5),
+    -8px -8px 16px rgba(255, 255, 255, 0.8),
+    inset 4px 4px 8px rgba(255, 255, 255, 0.45),
+    inset -4px -4px 8px rgba(219, 112, 147, 0.25);
+
+  --clay-shadow-pink-hover:
+    10px 10px 20px rgba(255, 182, 193, 0.6),
+    -10px -10px 20px rgba(255, 255, 255, 0.9),
+    inset 6px 6px 10px rgba(255, 255, 255, 0.5),
+    inset -6px -6px 10px rgba(219, 112, 147, 0.28);
+
+  --clay-shadow-pink-pressed:
+    2px 2px 4px rgba(255, 182, 193, 0.35),
+    -2px -2px 4px rgba(255, 255, 255, 0.9),
+    inset 4px 4px 8px rgba(219, 112, 147, 0.3);
+
+  --clay-shadow-card:
+    12px 12px 24px rgba(124, 63, 88, 0.08),
+    -8px -8px 20px rgba(255, 255, 255, 0.72),
+    inset 6px 6px 12px rgba(255, 255, 255, 0.65),
+    inset -4px -4px 8px rgba(124, 63, 88, 0.06);
+
+  --clay-shadow-card-hover:
+    16px 16px 30px rgba(124, 63, 88, 0.11),
+    -10px -10px 24px rgba(255, 255, 255, 0.85),
+    inset 8px 8px 14px rgba(255, 255, 255, 0.75),
+    inset -6px -6px 10px rgba(124, 63, 88, 0.08);
+
+  --clay-shadow-soft:
+    6px 6px 14px rgba(124, 63, 88, 0.08),
+    -6px -6px 14px rgba(255, 255, 255, 0.85),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.7),
+    inset -3px -3px 6px rgba(124, 63, 88, 0.07);
+
+  --clay-shadow-soft-hover:
+    8px 8px 18px rgba(124, 63, 88, 0.11),
+    -8px -8px 18px rgba(255, 255, 255, 0.92),
+    inset 4px 4px 8px rgba(255, 255, 255, 0.78),
+    inset -4px -4px 8px rgba(124, 63, 88, 0.09);
+
+  --clay-shadow-soft-pressed:
+    2px 2px 5px rgba(124, 63, 88, 0.09),
+    -2px -2px 5px rgba(255, 255, 255, 0.85),
+    inset 4px 4px 8px rgba(124, 63, 88, 0.12),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.6);
+
+  --clay-shadow-input:
+    inset 4px 4px 8px rgba(124, 63, 88, 0.1),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.92);
+
+  --clay-shadow-input-focus:
+    inset 6px 6px 12px rgba(124, 63, 88, 0.12),
+    inset -6px -6px 12px rgba(255, 255, 255, 0.96),
+    0 0 0 4px rgba(248, 180, 217, 0.42);
+
+  --clay-shadow-badge:
+    inset 2px 2px 4px rgba(255, 255, 255, 0.65),
+    inset -2px -2px 4px rgba(124, 63, 88, 0.12);
+
+  --clay-shadow-danger:
+    6px 6px 14px rgba(244, 140, 163, 0.45),
+    -6px -6px 14px rgba(255, 255, 255, 0.8),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.45),
+    inset -3px -3px 6px rgba(180, 48, 86, 0.2);
+
+  --clay-shadow-modal:
+    20px 20px 44px rgba(124, 63, 88, 0.16),
+    -12px -12px 28px rgba(255, 255, 255, 0.65),
+    inset 8px 8px 16px rgba(255, 255, 255, 0.78),
+    inset -6px -6px 12px rgba(124, 63, 88, 0.08);
+
+  /* 兼容别名映射到粘土阴影 */
+  --shadow-xs: var(--clay-shadow-soft);
+  --shadow-sm: var(--clay-shadow-soft);
+  --shadow-md: var(--clay-shadow-card);
+  --shadow-lg: var(--clay-shadow-card-hover);
+  --shadow-xl: var(--clay-shadow-modal);
+  --shadow-primary: var(--clay-shadow-pink-hover);
+  --shadow-primary-sm: var(--clay-shadow-pink);
+
+  /* ---------- 弹簧回弹动效（Spring Easing） ---------- */
+  --clay-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: var(--clay-spring);
+  --ease-in-out: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-fast: 240ms var(--clay-spring);
+  --transition: 300ms var(--clay-spring);
+  --transition-slow: 380ms var(--clay-spring);
+
+  /* 锁定浅色主题：粘土拟态绝不使用深色背景 */
   color-scheme: light;
 
-  font: 16px/1.65 var(--font-sans);
+  font: 15px/1.6 var(--font-sans);
   letter-spacing: 0;
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--surface-cream-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 15px;
-  }
 }
 
-/*
- * 不要在这里做 prefers-color-scheme 深色覆盖。
- * 应用只有浅色一套设计（组件内大量硬编码浅色背景），
- * 一旦把文字切成浅色值，浅色卡片上的标题就会接近白色、看不见。
- */
+@media (max-width: 1024px) {
+  :root {
+    font-size: 14.5px;
+  }
+}
 
 * {
   box-sizing: border-box;
@@ -157,48 +312,42 @@
 body {
   margin: 0;
   min-height: 100vh;
+  background: var(--clay-page-bg);
+  color: var(--color-text);
 }
 
-/* ---------- 标题 ---------- */
+/* ---------- 标题排版 ---------- */
 h1,
 h2,
 h3,
 h4 {
   font-family: var(--font-sans);
-  color: var(--color-text-strong);
+  color: var(--color-amber-strong);
   margin: 0;
+  font-weight: 700;
 }
 
 h1 {
   font-size: 30px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.6px;
-
-  @media (max-width: 1024px) {
-    font-size: 24px;
-  }
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 h2 {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-
-  @media (max-width: 1024px) {
-    font-size: 18px;
-  }
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 h3 {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
 }
 
 h4 {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 p {
@@ -209,13 +358,14 @@ p {
 code {
   font-family: var(--font-mono);
   font-size: 0.875em;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  color: var(--color-primary-700);
-  background: var(--color-primary-50);
+  padding: 3px 9px;
+  border-radius: 10px;
+  color: var(--color-lavender-ink);
+  background: var(--color-lavender-light);
+  box-shadow: var(--clay-shadow-badge);
 }
 
-/* ---------- 表单控件统一继承字体 ---------- */
+/* ---------- 表单控件统一继承圆润字体 ---------- */
 button,
 input,
 textarea,
@@ -233,22 +383,22 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* ---------- 键盘可达性：焦点环（2px 环 + 2px offset，无障碍底线） ---------- */
+/* ---------- 键盘可达性：粘土粉彩焦点环 ---------- */
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 3px solid rgba(232, 132, 187, 0.72);
+  outline-offset: 3px;
 }
 
 /* ---------- 文本选中 ---------- */
 ::selection {
-  background: var(--color-primary-200);
-  color: var(--color-primary-900);
+  background: var(--color-clay-pink-light);
+  color: var(--color-text-strong);
 }
 
-/* ---------- 滚动条（WebKit） ---------- */
+/* ---------- 圆润粉彩滚动条 ---------- */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
@@ -257,13 +407,13 @@ button:disabled {
 
 ::-webkit-scrollbar-thumb {
   border-radius: var(--radius-full);
-  background: rgba(100, 116, 139, 0.35);
-  border: 2px solid transparent;
+  background: rgba(232, 132, 187, 0.35);
+  border: 3px solid transparent;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.55);
+  background: rgba(232, 132, 187, 0.58);
   background-clip: content-box;
 }
 
@@ -271,10 +421,9 @@ button:disabled {
   background: transparent;
 }
 
-/* ---------- 滚动条（Firefox） ---------- */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+  scrollbar-color: rgba(232, 132, 187, 0.4) transparent;
 }
 
 /* ---------- 应用挂载容器 ---------- */
@@ -288,7 +437,7 @@ button:disabled {
   flex-direction: column;
 }
 
-/* ---------- 通用动画 ---------- */
+/* ---------- 弹簧动画 ---------- */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -301,17 +450,28 @@ button:disabled {
 @keyframes slide-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(16px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes clay-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 
 @keyframes blink {
   50% {
-    opacity: 0.2;
+    opacity: 0.25;
   }
 }
 

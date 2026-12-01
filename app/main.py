@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.api.router import api_router
 from app.config.settings import settings
+from app.core.clients import close_loop_clients, get_async_redis
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logging_config import setup_logging
 from app.core.middleware import RequestContextMiddleware
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    await close_loop_clients()
     await dispose_engine()
 
     logger.info("KnowledgeMate API 已停止")
@@ -113,15 +115,9 @@ async def readiness_check():
         logger.warning("就绪检查：数据库不可用", exc_info=True)
 
     try:
-        from redis.asyncio import Redis
-
-        client = Redis.from_url(settings.redis_url)
-
-        try:
-            await client.ping()
-            checks["redis"] = True
-        finally:
-            await client.aclose()
+        client = get_async_redis()
+        await client.ping()
+        checks["redis"] = True
     except Exception:
         logger.warning("就绪检查：Redis 不可用", exc_info=True)
 

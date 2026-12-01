@@ -1,19 +1,23 @@
 
+import logging
+
 import psycopg
 
 from app.config.settings import settings
+
+logger = logging.getLogger(__name__)
 
 
 def check_database():
     """检查 PostgreSQL 是否能够正常连接。"""
 
-    print("1. 正在连接 PostgreSQL...", flush=True)
+    logger.info("1. 正在连接 PostgreSQL...")
 
     with psycopg.connect(
         settings.database_sync_url,
         connect_timeout=5,
     ) as conn:
-        print("2. PostgreSQL 连接成功，正在执行 SQL...", flush=True)
+        logger.info("2. PostgreSQL 连接成功，正在执行 SQL...")
 
         with conn.cursor() as cursor:
             cursor.execute("""
@@ -25,14 +29,14 @@ def check_database():
 
             result = cursor.fetchone()
 
-    print("3. 数据库检查完成", flush=True)
+    logger.info("3. 数据库检查完成")
     return result
 
 
 def check_pgvector():
     """检查 pgvector 扩展是否已经启用。"""
 
-    print("4. 正在检查 pgvector...", flush=True)
+    logger.info("4. 正在检查 pgvector...")
 
     with psycopg.connect(
         settings.database_sync_url,
@@ -47,5 +51,5 @@ def check_pgvector():
 
             result = cursor.fetchone()
 
-    print("5. pgvector 检查完成", flush=True)
+    logger.info("5. pgvector 检查完成")
     return result

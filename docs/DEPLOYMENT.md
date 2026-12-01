@@ -301,7 +301,7 @@ docker compose logs api | grep "3f2a9c1b"
 | 现象 | 排查方向 |
 |---|---|
 | 文档一直「排队等待处理」 | `dispatcher` 是否运行；Redis 是否可用；查看 outbox 状态 |
-| 上传后立即失败 | 检查文件类型（仅 pdf/txt/md/markdown）与大小上限 |
+| 上传后立即失败 | 检查文件类型（仅 pdf/docx/txt/md/markdown）与大小上限 |
 | 回答总是「未检索到相关内容」 | 文档是否处理成功；`RETRIEVAL_MIN_SIMILARITY` 是否过高 |
 | 重排后结果反而变差 | 查看日志 `Reranker 失败`；确认 `RERANK_BASE_URL` |
 | 检索很慢 | 查看 `retrieval done ... elapsed_ms`；确认连接池未被耗尽 |
@@ -317,7 +317,7 @@ docker compose logs api | grep "3f2a9c1b"
 | `CORS_ORIGINS` | localhost 两个地址 | 允许跨域的前端地址，逗号分隔 |
 | `DB_POOL_SIZE` | 10 | 连接池常驻连接数 |
 | `DB_MAX_OVERFLOW` | 20 | 峰值溢出连接数 |
-| `MAX_UPLOAD_SIZE_MB` | 20 | 单文件大小上限 |
+| `MAX_UPLOAD_SIZE_MB` | 100 | 单文件大小上限（MB） |
 | `KEEP_ORIGINAL_FILE` | true | 是否保留原始文件（关闭后无法「打开原文」） |
 | `ORIGINAL_FILE_RETENTION_DAYS` | 0 | 原始文件保留天数，0 表示永久 |
 | `FAILED_UPLOAD_RETENTION_DAYS` | 7 | 失败任务文件保留天数（可重试窗口） |
@@ -390,8 +390,8 @@ docker compose logs api | grep "3f2a9c1b"
 
 ### 其他加固
 
-- 安全响应头：`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`Cache-Control: no-store`；生产额外下发 HSTS。
-- 限流：登录 / 注册 / 上传按 IP 固定窗口计数，Redis 不可用时 fail-open（记 warning），不会把缓存故障放大成全站不可用。
+- 安全响应头：FastAPI 下发 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`、`Cache-Control: no-store`（生产额外下发 HSTS）；前端 `frontend/nginx.conf` 同步下发 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`。
+- 限流：登录 / 注册 / 文档上传与版本更新按 IP 基于 Redis Lua 脚本原子固定窗口计数，Redis 不可用时 fail-open（记 warning），不会把缓存故障放大成全站不可用。
 - 中间件顺序（外→内）：`RequestContext → SecurityHeaders → CORS → RateLimit → 路由`，因此 429 响应同样带 CORS 头、安全头与 `X-Request-ID`。
 
 ### 会话相关故障排查

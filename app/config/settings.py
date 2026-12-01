@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     model_max_retries: int = 2
 
     # 上传限制（§8.3）
-    max_upload_size_mb: int = 20
+    max_upload_size_mb: int = 100
 
     # 原始文件保留策略
     # True：处理完成后保留原始文件，支持「打开原文」与按版本追溯

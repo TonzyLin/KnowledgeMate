@@ -185,6 +185,24 @@ def _message(content=None, tool_calls=None):
     )
 
 
+class FakeStream:
+    def __init__(self, content: str) -> None:
+        self._content = content
+
+    def __aiter__(self):
+        return self._iterate()
+
+    async def _iterate(self):
+        if self._content:
+            yield SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        delta=SimpleNamespace(content=self._content),
+                    )
+                ]
+            )
+
+
 class FakeCompletions:
     def __init__(self, script: list):
         self.script = list(script)
@@ -195,24 +213,25 @@ class FakeCompletions:
         if isinstance(item, Exception):
             raise item
 
+        # 最终回答阶段会以 stream=True 请求；其余调用直接返回整条消息
+        if kwargs.get("stream"):
+            content = item.choices[0].message.content or ""
+            return FakeStream(content)
+
         return item
 
 
 class FakeClient:
     def __init__(self, script: list):
         self.chat = SimpleNamespace(completions=FakeCompletions(script))
-        self.closed = False
-
-    async def close(self):
-        self.closed = True
 
 
 def _install_fake_client(monkeypatch, script: list) -> FakeClient:
     client = FakeClient(script)
     monkeypatch.setattr(
         service_module,
-        "AsyncOpenAI",
-        lambda **kwargs: client,
+        "get_async_openai",
+        lambda: client,
     )
     return client
 
@@ -255,7 +274,6 @@ def test_agent_runs_tool_then_answers(monkeypatch):
     assert done["steps"][0]["tool"] == "echo"
     assert done["steps"][0]["status"] == "success"
     assert done["stopped_reason"] == "answered"
-    assert client.closed is True
 
 
 def test_agent_stops_at_max_steps(monkeypatch):
@@ -276,7 +294,6 @@ def test_agent_stops_at_max_steps(monkeypatch):
     assert done["type"] == "done"
     assert done["stopped_reason"] == "max_steps"
     assert len(done["steps"]) == 2
-    assert client.closed is True
 
 
 def test_agent_rejects_repeated_calls(monkeypatch):
@@ -344,7 +361,6 @@ def test_agent_reports_model_error(monkeypatch):
 
     assert last["type"] == "error"
     assert last["error"]["code"] == "AGENT_ERROR"
-    assert client.closed is True
 
 
 def test_agent_rejects_empty_question():

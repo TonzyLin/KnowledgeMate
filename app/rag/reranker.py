@@ -4,6 +4,7 @@ import math
 import httpx
 
 from app.config.settings import settings
+from app.core.clients import get_async_http_client
 
 
 logger = logging.getLogger(__name__)
@@ -82,21 +83,20 @@ async def rerank_documents(
     }
 
     try:
-        async with httpx.AsyncClient(
-            timeout=RERANK_TIMEOUT
-        ) as client:
+        client = get_async_http_client()
 
-            response = await client.post(
-                endpoint,
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=request_data,
-            )
+        response = await client.post(
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=request_data,
+            timeout=RERANK_TIMEOUT,
+        )
 
-            response.raise_for_status()
-            result = response.json()
+        response.raise_for_status()
+        result = response.json()
 
     except httpx.HTTPStatusError as exc:
 

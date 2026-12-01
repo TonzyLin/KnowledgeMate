@@ -1,14 +1,14 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class EvaluationDatasetCreate(BaseModel):
-    name: str = Field(
-        min_length=1,
-        max_length=200,
-        strip_whitespace=True,
-    )
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    ]
 
     description: str | None = Field(
         default=None,
@@ -17,12 +17,10 @@ class EvaluationDatasetCreate(BaseModel):
 
 
 class EvaluationDatasetUpdate(BaseModel):
-    name: str | None = Field(
-        default=None,
-        min_length=1,
-        max_length=200,
-        strip_whitespace=True,
-    )
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    ] | None = None
 
     description: str | None = Field(
         default=None,
@@ -42,11 +40,10 @@ class EvaluationDatasetResponse(BaseModel):
 
 
 class EvaluationQuestionCreate(BaseModel):
-    question: str = Field(
-        min_length=1,
-        max_length=10000,
-        strip_whitespace=True,
-    )
+    question: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=10000),
+    ]
 
 
 class EvaluationQuestionResponse(BaseModel):
@@ -107,11 +104,10 @@ class EvaluationDatasetDetailResponse(BaseModel):
     )
 
 class EvaluationQuestionUpdate(BaseModel):
-    question: str = Field(
-        min_length=1,
-        max_length=10000,
-        strip_whitespace=True,
-    )
+    question: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=10000),
+    ]
 
 
 class RelevanceLabelUpdate(BaseModel):
@@ -134,11 +130,10 @@ class DatasetImportLabel(BaseModel):
 
 
 class DatasetImportQuestion(BaseModel):
-    question: str = Field(
-        min_length=1,
-        max_length=10000,
-        strip_whitespace=True,
-    )
+    question: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=10000),
+    ]
 
     labels: list[DatasetImportLabel] = Field(default_factory=list)
 
@@ -146,11 +141,10 @@ class DatasetImportQuestion(BaseModel):
 class DatasetImportRequest(BaseModel):
     """数据集导入结构，与导出结构保持一致以便往返。"""
 
-    name: str = Field(
-        min_length=1,
-        max_length=200,
-        strip_whitespace=True,
-    )
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    ]
 
     description: str | None = Field(
         default=None,

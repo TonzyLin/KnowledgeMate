@@ -5,8 +5,6 @@ import uuid
 
 from datetime import datetime, timedelta, timezone
 
-import jwt
-
 from sqlalchemy import select, update
 
 from app.config.settings import settings

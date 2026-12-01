@@ -1,15 +1,15 @@
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class RegisterRequest(BaseModel):
-    username: str = Field(
-        min_length=3,
-        max_length=50,
-        strip_whitespace=True,
-    )
+    username: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=3, max_length=50),
+    ]
     password: str = Field(
         min_length=8,
         max_length=128,
@@ -17,11 +17,10 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(
-        min_length=3,
-        max_length=50,
-        strip_whitespace=True,
-    )
+    username: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=3, max_length=50),
+    ]
     password: str = Field(
         min_length=8,
         max_length=128,

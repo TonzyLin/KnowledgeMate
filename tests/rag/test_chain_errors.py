@@ -63,7 +63,7 @@ async def test_model_api_error():
             return_value=_stub_prepared(),
         ),
         patch(
-            "app.rag.chain.AsyncOpenAI",
+            "app.rag.chain.get_async_openai",
             return_value=mock_client,
         ),
     ):
@@ -78,10 +78,7 @@ async def test_model_api_error():
     # 内部异常信息不应泄露给调用方
     assert "模拟模型 API 调用失败" not in result["error"]["message"]
 
-    mock_client.close.assert_awaited_once()
-
     print("非流式模型 API 失败测试通过！")
-    print("客户端关闭检查通过！")
 
 
 async def test_empty_answer():
@@ -117,7 +114,7 @@ async def test_empty_answer():
             return_value=_stub_prepared(),
         ),
         patch(
-            "app.rag.chain.AsyncOpenAI",
+            "app.rag.chain.get_async_openai",
             return_value=mock_client,
         ),
     ):
@@ -129,10 +126,7 @@ async def test_empty_answer():
     assert result["status"] == "error"
     assert result["error"]["code"] == "RAG_GENERATION_ERROR"
 
-    mock_client.close.assert_awaited_once()
-
     print("模型空答案测试通过！")
-    print("客户端关闭检查通过！")
 
 
 async def main():

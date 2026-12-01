@@ -1,13 +1,16 @@
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.config.settings import settings
 
 
 class RetrievalDebugRequest(BaseModel):
-    query: str = Field(
-        min_length=1,
-        max_length=10000,
-        strip_whitespace=True,
-    )
+    query: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=10000),
+    ]
 
     top_k: int = Field(
         default=10,
@@ -16,7 +19,7 @@ class RetrievalDebugRequest(BaseModel):
     )
 
     min_similarity: float = Field(
-        default=0.60,
+        default=settings.retrieval_min_similarity,
         ge=0.0,
         le=1.0,
     )

@@ -5,6 +5,19 @@ import AppNavSidebar from '../components/AppNavSidebar.vue'
 
 const mobileOpen = ref(false)
 
+/**
+ * 切换模块时保活的工作区页面（不包含带路径参数的单次详情页）。
+ * 退出登录跳转到 /login 会卸载 MainLayout，从而自动清空全部缓存实例。
+ */
+const cachedViews = [
+  'ChatView',
+  'AgentView',
+  'KnowledgeBaseView',
+  'RetrievalLabView',
+  'EvaluationView',
+  'EvaluationAnalyticsView',
+]
+
 function closeMobile() {
   mobileOpen.value = false
 }
@@ -35,7 +48,11 @@ function closeMobile() {
         ☰
       </button>
 
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <KeepAlive :include="cachedViews">
+          <component :is="Component" />
+        </KeepAlive>
+      </router-view>
     </div>
   </div>
 </template>
@@ -45,11 +62,13 @@ function closeMobile() {
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background: var(--color-slate-50);
-  color: var(--color-slate-800);
+  padding: 16px;
+  gap: 20px;
+  background: var(--clay-page-bg);
+  color: var(--color-text);
 }
 
-/* 左侧固定侧边栏（始终存在，不随路由卸载） */
+/* 左侧固定粘土侧边栏 */
 .app-nav-slot {
   flex-shrink: 0;
   height: 100%;
@@ -58,9 +77,10 @@ function closeMobile() {
 .app-main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
 }
 
@@ -70,25 +90,31 @@ function closeMobile() {
   top: 0;
   z-index: 50;
   align-self: flex-start;
-  margin: 12px 0 0 12px;
-  padding: 8px 13px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-slate-600);
-  font-size: 17px;
+  margin: 0 0 12px 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: var(--clay-card-white-bg);
+  color: var(--color-text-strong);
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--clay-shadow-soft);
   transition:
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast);
+    transform 300ms var(--clay-spring),
+    box-shadow 300ms var(--clay-spring),
+    background 300ms var(--clay-spring);
 }
 
 .mobile-menu-btn:hover {
-  border-color: var(--color-primary-300);
-  color: var(--color-primary);
-  transform: translateY(-1px);
+  background: var(--clay-card-pink-bg);
+  transform: translateY(-3px);
+  box-shadow: var(--clay-shadow-soft-hover);
+}
+
+.mobile-menu-btn:active {
+  transform: scaleX(1.05) scaleY(0.9) translateY(3px);
+  box-shadow: var(--clay-shadow-soft-pressed);
 }
 
 .nav-backdrop {
@@ -96,8 +122,15 @@ function closeMobile() {
 }
 
 @media (max-width: 900px) {
+  .app-shell {
+    padding: 10px;
+    gap: 0;
+  }
+
   .mobile-menu-btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .nav-backdrop {
@@ -105,10 +138,10 @@ function closeMobile() {
     position: fixed;
     inset: 0;
     z-index: 150;
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-    animation: fade-in 0.2s var(--ease-out);
+    background: rgba(124, 63, 88, 0.25);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: fade-in 0.24s ease;
   }
 }
 </style>
